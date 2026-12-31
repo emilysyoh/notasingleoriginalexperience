@@ -33,3 +33,5 @@ The rules are the `RULES` text in `public/scene.js`. The AI uses them to shorten
 ## Which AI reads the sentences
 
 Without a key it is Cloudflare's free model. To use Claude, add a secret named `ANTHROPIC_API_KEY` to the Worker in the Cloudflare dashboard (Settings > Variables and Secrets). Never put the key in this repository. `CLAUDE_MODEL` can name another Claude model.
+
+Every push to `main` updates the live site through Cloudflare Workers Builds.
