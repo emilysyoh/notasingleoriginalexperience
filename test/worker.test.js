@@ -1,7 +1,7 @@
 // Runs the real server code against real SQLite, with the AI and vector search faked.
 import { test } from 'node:test'; import assert from 'node:assert'; import { readFileSync } from 'node:fs'; import { DatabaseSync } from 'node:sqlite';
 import worker from '../src/worker.js';
-import { OUTFITS, publicText, settle, EXTRA, verdict, clean, draw, randomMe, HAIR, BODIES, ARMS, MOVES, TRAVEL, THINGS, AT, PLACES, COSTUMES, HATS, FACES, FX } from '../public/scene.js';
+import { cleanCore, OUTFITS, publicText, settle, EXTRA, verdict, clean, draw, randomMe, HAIR, BODIES, ARMS, MOVES, TRAVEL, THINGS, AT, PLACES, COSTUMES, HATS, FACES, FX } from '../public/scene.js';
 const uid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 function world() {
   const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
@@ -70,6 +70,10 @@ test('scenes are safe and complete', () => {
 test('animals are never people, and ready places keep their colours', () => {
   const s = clean({ cast: [{ who: 'pigeon' }, { who: 'my cat' }, { who: 'mom' }] }); assert.deepEqual(s.cast.map(c => c.who), ['mom']); assert.deepEqual(s.things.map(t => t.what), ['bird', 'cat']);
   assert.equal(settle(clean({ place: 'park', wall: '#C9E4CA' }), 'hug an ex').wall, ''); assert.equal(settle(clean({ place: 'park', wall: '#C9E4CA' }), 'hug an ex at sunset').wall, '#C9E4CA');
+});
+test('school and office are the same place, an airport is not', () => {
+  for (const c of ['cry in the school bathroom', 'cry in my office bathroom']) assert.equal(cleanCore(c), 'cry in the bathroom at work');
+  assert.equal(cleanCore('cry in the bathroom at school'), 'cry in the bathroom at work'); assert.equal(cleanCore('cry in an airport bathroom'), 'cry in an airport bathroom');
 });
 test('uses Claude when there is a key', async () => {
   const w = world(), real = globalThis.fetch; let sent; w.env.ANTHROPIC_API_KEY = 'test';

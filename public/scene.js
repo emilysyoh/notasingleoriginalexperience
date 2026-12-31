@@ -63,6 +63,8 @@ export function clean(s = {}) {
     body: pick(s.body, BODIES, 'stand'), left: pick(s.left, ARMS, 'down'), right: pick(s.right, ARMS, 'down'), move: pick(s.move, MOVES, 'still'), air: s.air === true,
     place: pick(s.place, PLACES, 'nowhere'), costume: pick(s.costume, COSTUMES, 'none'), color: hex(s.color, '#F9C6BD'), hat: pick(s.hat, HATS, 'none'), face: pick(s.face, FACES, 'happy'), fx: pick(s.fx, FX, 'none'), travel: pick(s.travel, TRAVEL, 'none'), wall: hex(s.wall, ''), floor: hex(s.floor, ''), backdrop: shapes(s.backdrop, 40), sketches, things, thought: known(s.thought), cast: [],
   };
+  // A card table is only for cards. Anything else set on it gets a plain one.
+  for (const t of things) if (t.what === 'card_table' && t.top && !['cards', 'cards_fan'].includes(t.top)) { t.what = 'table'; t.color = ''; }
   // Things that only make sense one way.
   for (const t of things) {
     if (t.what === 'parachute') { t.at = 'above'; o.air = true; for (const k of ['left', 'right']) if (['down', 'hip'].includes(o[k]) && o.move !== 'twerk') o[k] = 'up'; }
@@ -86,7 +88,7 @@ export function clean(s = {}) {
   return o;
 }
 export const tidy = t => String(t ?? '').normalize('NFKC').replace(/[\p{C}\s]+/gu, ' ').trim();
-export const cleanCore = c => tidy(c).toLowerCase().replace(/[.!?"]+$/g, '').replace(/^(to|be the first( person)? to) /, '').slice(0, 160);
+export const cleanCore = c => tidy(c).toLowerCase().replace(/[.!?"]+$/g, '').replace(/^(to|be the first( person)? to) /, '').replace(/\b(in|at|from) (?:the |my |our |an? )?(?:school|office|university|college|campus|workplace)(?:'s)? (bathroom|toilet|restroom|cafeteria|elevator|library|hallway)\b/g, '$1 the $2 at work').replace(/\bat (?:the |my |our |an? )?(?:school|office|university|college|campus|workplace)\b/g, 'at work').slice(0, 160);
 export const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 /* ---------- people and things ---------- */
@@ -266,9 +268,11 @@ function group(s) {
   return { xs, mid: (Math.min(...all) + Math.max(...all)) / 2, span: Math.max(...all) - Math.min(...all) };
 }
 const hash = t => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7);
+// Animals that join someone at a table: a bird on top of it, the rest behind it.
+const PETS = ['bird', 'cat', 'dog', 'horse', 'penguin'];
 // Someone and everybody else in their story.
 export function person(look, scene) {
-  const s = scene || clean(), front = s.things.filter(t => t.at === 'in_front');
+  const s = scene || clean(), desk = s.things.filter(t => t.at === 'in_front' && !PETS.includes(t.what)), pets = s.things.filter(t => t.at === 'in_front' && PETS.includes(t.what)), front = [...desk, ...pets];
   if (!s.cast.length && !front.length && !s.thought) return solo(look, s);
   const { xs, mid } = group(s), lean = (x, k) => `rotate(${x > 0 ? k : -k})`;
   const others = s.cast.map((q, i) => {
@@ -277,7 +281,7 @@ export function person(look, scene) {
   }).sort((a, b) => a[0] - b[0]).map(a => a[1]).join('');
   const close = s.cast.findIndex(q => q.far === 'touching'), near = s.cast.findIndex(q => q.far === 'near'), tx = near < 0 ? 0 : xs[near] / 2, bx = xs.some(x => x < 0) && !xs.some(x => x > 0) ? 1 : -1;
   const cloud = s.thought ? `<g transform="translate(${bx * 54} -${128 + lift(s)})">${[['#E6DED3', 2], ['#FFFFFF', 0]].map(([c, w]) => E(0, -30, 34 + w, 27 + w, c) + E(-26, -24, 18 + w, 16 + w, c) + E(26, -26, 18 + w, 17 + w, c) + E(-bx * 16, 8, 6 + w, 5 + w, c) + E(-bx * 24, 19, 3.5 + w, 3 + w, c)).join('')}${thing(s, { what: s.thought, color: '', size: 'm', top: '' }, 0, -28, 34, true)}</g>` : '';
-  return `<g transform="translate(${-mid} 0)">${others}<g transform="${close < 0 ? '' : lean(xs[close], 6)}">${solo(look, s)}</g>${front.map((t, i) => thing(s, t, tx + i * 60, 10, 84)).join('')}${cloud}</g>`;
+  return `<g transform="translate(${-mid} 0)">${others}<g transform="${close < 0 ? '' : lean(xs[close], 6)}">${solo(look, s)}</g>${pets.filter(t => t.what !== 'bird' || !desk.length).map((t, i) => thing(s, { ...t, size: desk.length ? 'l' : t.size }, tx + (desk.length ? 100 : 78) + i * 50, 8, 84)).join('')}${desk.map((t, i) => thing(s, t, tx + i * 60, 10, 84)).join('')}${desk.length ? pets.filter(t => t.what === 'bird').map((t, i) => thing(s, { ...t, size: 'm', flip: false }, tx + 40 + i * 26, -22, 84)).join('') : ''}${cloud}</g>`;
 }
 // One person, feet at 0,0. The scene has already been through clean().
 function solo(look, s) {
@@ -415,7 +419,7 @@ plan: first, one short line listing each thing in the text and what will show it
 ok: true, or false if it must be refused
 why: "" when ok, otherwise one of "sexual","violence","hate","self_harm","private","nonsense"
 shown: the visitor's own sentence exactly as typed, for others to read. Only change it when it names someone who isn't famous: put "someone" in place of that name
-core: the deed after applying the rules, as a plain English verb phrase, lowercase, base form, no "I". Famous people keep their name, anyone else becomes "someone" or their role. Never add a feeling, place or detail that the text does not state: "hug my ex" is not "hug my ex while in love in a park". Use the plainest common words, in the order: action, object, with whom, while feeling, wearing, place, weather, time. Keep every detail that counts. Examples: "dougie in a pink dress in front of the eiffel tower", "cry in the bathroom at work", "win a card game while heartbroken"
+core: the deed after applying the rules, as a plain English verb phrase, lowercase, base form, no "I". Famous people keep their name, anyone else becomes "someone", but a role stays exactly as the text says it: my crush is "my crush", never "someone". Write every school, class, campus, office and workplace as "at work" ("the school bathroom" and "my office bathroom" are both "the bathroom at work"), and every flat, house, dorm and own room as "at home". Never drop any other place: "an airport bathroom" stays. Never add a feeling, place or detail that the text does not state: "hug my ex" is not "hug my ex while in love in a park". Use the plainest common words, in the order: action, object, with whom, while feeling, wearing, place, weather, time. Keep every detail that counts. Examples: "dougie in a pink dress in front of the eiffel tower", "cry in the bathroom at work", "win a card game while heartbroken"
 place: one of ${PLACES.join(', ')}. Use nowhere (a blank page) unless the text gives or clearly implies a place
 wall, floor: #rrggbb pastels to recolour the back and the floor (night, sunset), or to build your own place on top of nowhere. Both "" when no place matters: the page then picks a colour that suits the visitor
 backdrop: [] when the place already shows everything. Otherwise your own drawing of what is behind them, as shape lines (below). x runs 0 to 600, the horizon is y 0 and the top is y -165. Leave the middle calm, since the people stand there
@@ -435,7 +439,7 @@ cast: 0 to 3 other people, each {"who","side","far","size","body","left","right"
   the rest works as for the visitor. around = an arm around the person beside them. right is the arm on the right of the picture, so to hug someone on the right the visitor uses right around and the other uses left around. pet = a hand reaching down to stroke an animal on the ground
 things: 0 to 5 kinds of object or animal that belong to the visitor or the place, each kind exactly once, each {"what","at","color","flip","size","count","top"}
   what: a ready drawing: ${THINGS.join(', ')}. For anything else, the name of one of your sketches. Never an emoji
-  at: one of ${AT.join(', ')}. Put it where the text says it is. under = what they sit, stand or ride on. each_hand = one in both hands. along = repeated along the route they travel. in_front = a table, desk, stove or counter that they stand or sit behind, shared with whoever is near. Anything held, eaten or carried goes in a hand, never on the ground
+  at: one of ${AT.join(', ')}. Put it where the text says it is. under = what they sit, stand or ride on. each_hand = one in both hands. along = repeated along the route they travel. in_front = a table, desk, stove or counter that they stand or sit behind, shared with whoever is near. An animal that joins them at the table is in_front too. Use table, not card_table, for anything but cards. Anything held, eaten or carried goes in a hand, never on the ground
   color: #rrggbb when the text gives a colour or the thing has a typical one (a maltese is white), else ""
   flip: true if the thing is upside down
   size: s, m or l
@@ -454,6 +458,8 @@ Examples of the parts that matter:
 "do pilates while laughing": place studio, body teaser, move pulse, face laugh, things [{"what":"mat","at":"under",...}]
 "pet my five cats at once": body sit_floor, left pet, right pet, face love, things [{"what":"cat","at":"ground","count":5,...}]
 "get back together with my ex": place park, left hip, right around, face love, fx hearts, cast [{"who":"ex","side":"right","far":"touching","left":"around","right":"down","face":"love",...}], things [{"what":"mended_heart","at":"above",...}]
+"play checkers with a dog": place nowhere, body sit, left front, right front, things [{"what":"table","at":"in_front","top":"checkerboard",...},{"what":"dog","at":"in_front",...}], a sketch named "checkerboard" that is one flat board seen at an angle with small round pieces
+"propose to my crush": body kneel, left down, right wide, face love, fx hearts, thought "", cast [{"who":"crush","side":"right","far":"near","left":"mouth","right":"mouth","face":"shock",...}], things [{"what":"ring","at":"right_hand","size":"m",...}]
 "win a card game while going through a breakup": body sit, left front, right up, face cry, fx confetti, thought broken_heart, cast [], things [{"what":"cards","at":"left_hand",...},{"what":"trophy","at":"right_hand",...},{"what":"card_table","at":"in_front",...}]
 "lick the mold off my high heel": right mouth, things [{"what":"heel","at":"right_hand","top":"mold",...}]
 "ride a tractor at sunset": place farm, wall #FBD3BC, body sit, travel forward, things [{"what":"tractor","at":"under",...}], sketches [{"name":"tractor","seat":46,"shapes":["r -40 -52 62 30 6 #9FD18F","r -34 -88 5 40 2 #7FB59B","r 14 -70 5 22 2 #7F7A96","e -26 -20 20 20 #7F7A96","e -26 -20 9 9 #F7D774","e 30 -13 13 13 #7F7A96","e 30 -13 6 6 #F7D774"]}]
