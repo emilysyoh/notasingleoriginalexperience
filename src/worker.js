@@ -74,7 +74,7 @@ async function play(req, env) {
     env.DB.prepare('UPDATE deeds SET count = (SELECT MAX(nth) FROM plays WHERE deed_id = ?1) WHERE id = ?1').bind(id),
   ]);
   const row = await env.DB.prepare('SELECT nth, (SELECT count FROM deeds WHERE id = ?1) AS count FROM plays WHERE deed_id = ?1 AND visitor = ?2').bind(id, visitor).first();
-  return json({ scene, core, before: row.nth - 1, others: row.count - 1, again: !!had, people: await crowd(env, id, visitor) });
+  return json({ scene, core, before: row.nth - 1, others: row.count - 1, again: !!had, people: await crowd(env, id, visitor) }, 200, { 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
 }
 
 // The people to draw: at most 200, newest first. The counts always cover everyone.
@@ -96,7 +96,7 @@ async function list(env) {
     env.DB.prepare('SELECT id, core, count, words FROM deeds WHERE hidden = 0 AND count = 1 ORDER BY words, id LIMIT 10'),
   ]);
   const seen = new Set();
-  return json({ deeds: [...top.results, ...fresh.results].filter(d => !seen.has(d.id) && seen.add(d.id)).slice(0, 20), short: brief.results }, 200, { 'cache-control': 'public, max-age=5' });
+  return json({ deeds: [...top.results, ...fresh.results].filter(d => !seen.has(d.id) && seen.add(d.id)).slice(0, 20), short: brief.results }, 200, { 'cache-control': 'public, max-age=5', 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
 }
 
 export default {
