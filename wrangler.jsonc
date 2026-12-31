@@ -7,7 +7,7 @@
   "ai": { "binding": "AI" },
   "vectorize": [{ "binding": "DEEDS", "index_name": "original-deeds" }],
   // launch.mjs fills in the database_id.
-  "d1_databases": [{ "binding": "DB", "database_name": "original-experience", "database_id": "PASTE_DATABASE_ID" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "original-experience", "database_id": "772cc90d-9a14-40e4-a010-7e9671b9ca7c" }],
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 12, "period": 60 } }],
   "observability": { "enabled": true }
   // When you own a domain on Cloudflare, add a comma above and uncomment:
