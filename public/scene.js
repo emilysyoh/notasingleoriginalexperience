@@ -82,7 +82,9 @@ export function clean(s = {}) {
   for (const t of things) {
     if (t.what === 'parachute') { t.at = 'above'; o.air = true; for (const k of ['left', 'right']) if (['down', 'hip'].includes(o[k]) && o.move !== 'twerk') o[k] = 'up'; }
     if (['unicycle', 'chair', 'toilet', 'swing', 'slide', 'bus', 'train', 'car', 'shopping_cart'].includes(t.what) && t.at === 'under') o.body = 'sit';
+    if (LIB[t.what]?.big || LIB[t.what]?.tall || LIB[t.what]?.hide) t.size = 'm';
     if (t.what === 'shower') t.at = 'above';
+    if (o.body === 'lie' && o.face !== 'sleepy' && t.what === 'phone' && t.at !== 'above' && /hand/.test(t.at)) { t.at = 'above'; t.count = 1; }
     if (['lego', 'puddle'].includes(t.what) && t.at === 'ground' && t.count === 1) t.at = 'under';
     if (['tent', 'slide', 'swing'].includes(t.what) && t.at === 'in_front') t.at = 'under';
     if (t.what === 'skis') { t.at = 'under'; if (o.body === 'stand') o.body = 'squat'; }
@@ -295,6 +297,7 @@ const LIB = {
   onion: { h: 32, c: '#D7A6D6', d: c => Q(-34, -5, 68, 7, '#C9966B', 3) + E(-6, -16, 15, 13, c) + F('M-10-27Q-6-38-4-38Q-4-30 0-27Z', dark(c)) + L('M-13-24Q-19-15-13-7M1-24Q6-15 1-7', '#FFFFFF90', 2) + F('M14-34L32-30L22-6L17-7Z', '#B9C3D6') + L('M24-33L32-46', '#5E5A78', 5) },
   cake: { h: 48, c: '#F6B9C4', d: c => Q(-30, -24, 60, 24, c, 5) + F('M-30-24H30V-14Q24-8 18-14T6-14T-6-14T-18-14T-30-14Z', '#FFFFFF') + [-16, 0, 16].map((x, i) => Q(x - 2.5, -40, 5, 17, ['#6488C6', '#EC7F79', '#6FA58A'][i], 1) + F(`M${x}-52q5 7 0 11q-5-4 0-11z`, '#F5A05A')).join('') },
   lego: { h: 26, seat: 24, c: '#E0605A', d: c => Q(-26, -20, 52, 20, c, 2) + [-17, 0, 17].map(x => Q(x - 6, -26, 12, 7, dark(c, .08), 2)).join('') + Q(-26, -20, 52, 5, '#FFFFFF40') },
+  moon: { h: 56, c: '#FBE9A8', d: c => E(0, -28, 28, 28, c) + E(-9, -36, 6, 5, dark(c, .1)) + E(10, -22, 8, 7, dark(c, .1)) + E(-8, -14, 4, 3.5, dark(c, .1)) },
   spider: { h: 40, c: '#5E5A78', d: c => L('M-8-18Q-24-34-34-14M-8-15Q-22-22-28-2M8-18Q24-34 34-14M8-15Q22-22 28-2M-9-20Q-20-42-32-32M9-20Q20-42 32-32', c, 3) + E(0, -18, 15, 14, c) + E(-5, -21, 4, 4.5, '#FFFFFF') + E(5, -21, 4, 4.5, '#FFFFFF') + E(-4, -20, 1.8, 2, K) + E(4, -20, 1.8, 2, K) },
   bee: { h: 34, c: '#F7D056', d: c => E(-5, -28, 8, 11, '#FFFFFF') + E(8, -28, 8, 11, '#FFFFFF') + E(0, -14, 18, 12, c) + L('M-5-24V-4M4-25V-3', '#5E4A3A', 5) + E(-13, -16, 2, 2.4, K) + F('M17-14l9-2-8-4z', '#5E4A3A') },
   teddy: { h: 50, c: '#C9966B', d: c => E(-12, -45, 7, 7, c) + E(12, -45, 7, 7, c) + E(-16, -18, 6, 9, c) + E(16, -18, 6, 9, c) + E(0, -14, 15, 15, c) + E(-10, -2, 7, 5, c) + E(10, -2, 7, 5, c) + E(0, -35, 16, 14, c) + E(0, -31, 7, 5, '#F1DCC0') + E(0, -33, 2.4, 1.8, K) + E(-6, -38, 2, 2, K) + E(6, -38, 2, 2, K) + E(0, -13, 8, 9, '#F1DCC0') },
@@ -380,7 +383,7 @@ function solo(look, s) {
   const hand = (k, d) => { const w = s[k.split('_')[0]], [, , x, y] = A[w], eat = w === 'mouth', tuft = w === 'pull' ? `<g transform="translate(${d * x} ${y})">${L(`M${-d * 20} 6Q${-d * 10}-8 0 0M${-d * 22}-2Q${-d * 10}-14 0-2M0-2L${d * 5}-17M${d}-1L${d * 13}-12M0-1L${-d * 3}-16M${d * 2} 0L${d * 15}-3`, dark(hair, .08), 3) + E(0, 0, 5.5, 5.5, skin)}</g>` : ''; return tuft + [...at(k), ...at('each_hand')].map(t => t.what === 'toothbrush' && eat ? `<g transform="translate(${d * 22} -73) scale(${d * 1.15} 1.15)">${LIB.toothbrush.d(t.color ? dark(t.color, .25) : LIB.toothbrush.c)}</g>` + E(-6, -72, 4, 3.5, '#FFFFFF') + E(0, -70, 5, 4, '#FFFFFF') + E(6, -72, 4, 3.5, '#FFFFFF') + E(2, -66, 3, 3, '#FFFFFF') + E(d * 22, -73, 5.5, 5.5, skin) : bunch(s, eat && t.size === 'l' || t.size === 's' ? { ...t, size: 'm' } : t, d * (x + (LIB[t.what]?.grip ? 0 : eat && LIB[t.what] ? 18 : eat ? 14 : 5)), y, 46, true)).join(''); };
   const tr0 = s.body === 'lie';
   const mid = at('both_hands').map(t => bunch(s, t, 0, s.right === 'up' ? -132 : s.right === 'mouth' ? -66 : ride ? -56 : -42, 48, true)).join('');
-  const back = at('on_back').map(t => thing(s, t, 0, -8, 60)).join(''), over = at('above').map(t => t.what === 'parachute' ? thing(s, { ...t, size: 'm' }, 0, 0, 1) : bunch(s, { ...t, size: t.size === 's' ? 'm' : t.size }, tr0 ? -28 : 0, tr0 ? -74 : t.what === 'shower' ? -124 : -132, 72)).join(''), hd = at('on_head').map(t => bunch(s, t, 0, -119, 40, false, true)).join('');
+  const back = at('on_back').map(t => thing(s, t, 0, -8, 60)).join(''), over = at('above').map(t => t.what === 'parachute' ? thing(s, { ...t, size: 'm' }, 0, 0, 1) : bunch(s, { ...t, size: t.size === 's' ? 'm' : t.size }, tr0 ? -28 : t.what === 'moon' ? 96 : 0, tr0 ? -74 - lift(s) : t.what === 'moon' ? -150 : t.what === 'shower' ? -124 : -132, 72)).join(''), hd = at('on_head').map(t => bunch(s, t, 0, -119, 40, false, true)).join('');
   const hips = s.move === 'twerk', low = { squat: 5, sit_floor: 4, kneel: 7 }[s.body] || 0, drop = `<g transform="translate(0 ${low})">`;
   const scalp = hood || m.h === SCARF ? '' : E(0, -81, 31.5, 28, hair), behind = `<g transform="translate(0 -10)">${bk}${scalp}</g>`;
   // What the hands are busy with keeps moving.
@@ -490,7 +493,7 @@ export function draw(raw, me, people = [], { H = 330, label = '' } = {}) {
   const rails = under(s)?.what === 'coaster_car' ? [...new Set(spots.map(p => Math.round(p[1])))].map(y => track(y, z, H)).join('') + (me ? track(H - 18, big, H) : '') : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ${H}" style="--z:${n > 4 ? 45 : n ? 60 : 95}px" role="group" aria-label="${esc(label || 'the scene')}">${tints && `<defs>${tints}</defs>`}${Q(0, 0, W, H, a)}${f(g)}${Q(0, g, W, H - g, b)}${more ? more(g, H) : ''}${s.backdrop.length ? `<g transform="translate(0 ${g})">${paint(s.backdrop)}</g>` : ''}${s.fx === 'fireworks' ? bursts(g) : ''}${route}${rails}`
     + (s.fx === 'rain' ? many(34, i => `<g class="fall" style="animation-delay:-${i * 37 % 100 / 100}s">${L(`M${(i * 83 + 20) % W} ${(i * 47) % g + 4}l-4 12`, '#8FBBD8', 4)}</g>`) : s.fx === 'snow' ? many(34, i => `<g class="fall slow" style="animation-delay:-${i * 37 % 100 / 40}s">${E((i * 83 + 20) % W, (i * 47) % g + 4, 4, 4, '#FFFFFF')}</g>`) : '')
-    + people.map((q, i) => who(i, ...spots[i], z, q.me, q.text)).join('') + (me ? who(-1, 300, H - 18, big, me, '') : '') + ground.map((q, i) => { const p = i >> 1, d = i % 2 ? 1 : -1, far = LIB[q.what]?.big ? 80 : 0; return n ? thing(s, q, 300 + d * (252 - p * 58), H - 10 - p % 2 * 8, 58) : `<g transform="translate(${300 + d * (102 + far + p * 74)} ${H - 14 - p % 2 * 30}) scale(${LIB[q.what]?.big || LIB[q.what]?.tall ? .95 : 1.45})">${thing(s, q, 0, 0, 66)}</g>`; }).join('')
+    + people.map((q, i) => who(i, ...spots[i], z, q.me, q.text)).join('') + (me ? who(-1, 300, H - 18, big, me, '') : '') + ground.map((q, i) => { const p = i >> 1, d = i % 2 ? 1 : -1, far = LIB[q.what]?.big ? 74 : 0; return n ? thing(s, q, 300 + d * (252 - p * 58), H - 10 - p % 2 * 8, 58) : `<g transform="translate(${300 + d * (102 + far + p * 74)} ${H - 14 - p % 2 * 30}) scale(${LIB[q.what]?.big ? .8 : LIB[q.what]?.tall ? .95 : 1.45})">${thing(s, q, 0, 0, 66)}</g>`; }).join('')
     + (FXG[s.fx] ? many(11, i => `<g transform="translate(${30 + (i * 137) % 540} ${26 + (i * 61) % (g - 30)}) scale(${.8 + i % 3 * .25})"><g class="up" style="animation-delay:-${i * .4}s">${FXG[s.fx](i)}</g></g>`) : '') + '</svg>';
 }
 
@@ -565,6 +568,9 @@ Examples of the parts that matter:
 "brush my teeth while asleep": body lie, right mouth, face sleepy, things [{"what":"toothbrush","at":"right_hand",...},{"what":"bed","at":"under",...}]
 "eat noodles on a roller coaster": place amusement_park, body sit, left front, right front, face laugh, things [{"what":"coaster_car","at":"under",...},{"what":"noodles","at":"both_hands",...}]
 "charge my phone at an amusement park": place amusement_park, body stand, right wide, things [{"what":"charging_phone","at":"right_hand",...}]
+"drop my phone on my face in bed": place bedroom, body lie, face shock, things [{"what":"bed","at":"under",...},{"what":"phone","at":"above","size":"l",...}]
+"laugh at a funeral": place church, face laugh, things [{"what":"coffin","at":"ground",...}]
+"take a photo of the moon": place nowhere, wall #B9B4DC, floor #A39DCB, things [{"what":"camera","at":"both_hands",...},{"what":"moon","at":"above",...}]
 "lick the mold off my high heel": right mouth, things [{"what":"heel","at":"right_hand","top":"mold",...}]
 "ride a tractor at sunset": place farm, wall #FBD3BC, body sit, travel forward, things [{"what":"tractor","at":"under",...}], sketches [{"name":"tractor","seat":46,"shapes":["r -40 -52 62 30 6 #9FD18F","r -34 -88 5 40 2 #7FB59B","r 14 -70 5 22 2 #7F7A96","e -26 -20 20 20 #7F7A96","e -26 -20 9 9 #F7D774","e 30 -13 13 13 #7F7A96","e 30 -13 6 6 #F7D774"]}]
 
