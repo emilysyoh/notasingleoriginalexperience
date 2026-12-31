@@ -40,4 +40,12 @@ fieldset svg{display:block;width:100%;height:100%}
 .fall{animation:fall .9s linear infinite}.slow{animation-duration:3s}@keyframes fall{from{transform:translateY(-14px)}to{transform:translateY(22px)}}
 .up{animation:up 2.6s ease-in-out infinite}@keyframes up{50%{transform:translateY(-14px)}}
 .boom{animation:boom 2.7s ease-out infinite}@keyframes boom{0%{transform:scale(.2);opacity:0}25%,70%{transform:none;opacity:1}100%{transform:scale(1.1);opacity:0}}
+.id{animation:id 2.4s ease-in-out infinite}@keyframes id{50%{transform:translateY(.5px) scale(1.012,.972)}}
+.wb{animation:wb 1.2s steps(1) infinite}@keyframes wb{0%{transform:rotate(-1.3deg)}50%{transform:rotate(1.3deg)}}
+.ea{animation:ea 1s ease-in-out infinite}@keyframes ea{50%{transform:translateY(-3px)}}
+.br{animation:br .45s ease-in-out infinite}@keyframes br{50%{transform:translateX(5px)}}
+.pl{animation:pl .7s ease-in-out infinite}.l{--x:-6px}.r{--x:6px}@keyframes pl{40%,60%{transform:translate(var(--x),-5px)}}
+.pf{animation:pf 1.5s ease-in-out infinite}@keyframes pf{50%{transform:translate(-7px,-3px) scale(1.14)}}
+.cr{animation:cr .5s ease-in-out infinite}@keyframes cr{50%{transform:translateY(-1.6px) rotate(-.7deg)}}
+.ties{animation:ties .55s linear infinite}@keyframes ties{to{transform:translateX(var(--d))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}

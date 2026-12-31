@@ -14,7 +14,7 @@ const api = window.previewApi || {
   list: () => call('/api/list'), look: id => call('/api/deed?id=' + id),
 };
 
-let now = { scene: { right: 'up', move: 'sway' }, people: [], mine: true, text: '' };
+let now = { scene: {}, people: [], mine: true, text: '' };
 function show() { hush(); $('stage').innerHTML = draw(now.scene, now.mine ? me : null, now.people, { label: now.text, H: now.people.length > 45 ? 430 : 330 }); }
 
 /* what they wrote */
@@ -73,7 +73,7 @@ async function list() {
       a.onclick = async e => { e.preventDefault(); try { const x = await api.look(d.id); now = { ...x, text: d.core, mine: false }; show(); $('line').textContent = `${d.core}: ${d.count.toLocaleString('en-US')} ${d.count === 1 ? 'person' : 'people'}. click someone`; $('more').hidden = true; $('stage').scrollIntoView({ block: 'center' }); } catch (err) { $('msg').textContent = err.message; } };
       return li;
     };
-    $('list').replaceChildren(...deeds.map(item(d => d.count.toLocaleString('en-US')))); $('short').replaceChildren(...short.map(item(d => `${d.words} ${d.words === 1 ? 'word' : 'words'}`)));
+    $('list').replaceChildren(...deeds.map(item(d => d.count.toLocaleString('en-US')))); $('short').replaceChildren(...short.map(item(d => `${d.letters} letters`)));
   } catch { $('note').textContent = 'the list didn\'t load. refresh'; }
 }
 

@@ -45,8 +45,8 @@ test('other people never see an ordinary name', async () => {
   const w = world(); w.reply = () => ({ ok: true, why: '', core: 'fight with someone', shown: 'fight with someone' }); await w.play('fight with Minji', 1); assert.equal((await w.play('fight with Minji', 2)).people[0].text, 'fight with someone');
 });
 test('wording and shortest firsts', async () => {
-  assert.equal(verdict({ before: 0 }, 'hug a cactus'), "you're the first!! in only 3 words"); assert.equal(verdict({ before: 0 }, 'hug a very big cactus today ok'), "you're the first!! nobody has ever done this"); assert.match(verdict({ before: 2 }, 'x'), /^2 people/);
-  const w = world(); await w.play('hug a big cactus'); await w.play('eat soup'); const d = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.deepEqual(d.short.map(x => [x.core, x.words]), [['eat soup', 2], ['hug a big cactus', 4]]);
+  assert.equal(verdict({ before: 0 }, 'hug a cactus'), "you're the first!! in only 10 letters"); assert.equal(verdict({ before: 0 }, 'hug a very big cactus today ok'), "you're the first!! nobody has ever done this"); assert.match(verdict({ before: 2 }, 'x'), /^2 people/);
+  const w = world(); await w.play('hug a big cactus'); await w.play('eat soup'); const d = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.deepEqual(d.short.map(x => [x.core, x.letters]), [['eat soup', 7], ['hug a big cactus', 13]]);
 });
 test('the list hides hidden deeds', async () => {
   const w = world(); await w.play('hug a cactus'); await w.play('eat soup'); w.db.exec("UPDATE deeds SET hidden = 1 WHERE core = 'eat soup'");
@@ -77,6 +77,12 @@ test('school and office are the same place, an airport is not', () => {
 });
 test('new year has fireworks, and the wording stays plain', () => {
   assert.match(draw(clean({ fx: 'fireworks' }), {}), /boom/); assert.equal(cleanCore('hug ex while loving in a park'), 'hug ex in a park');
+});
+test('small things get a table, props stand out, old deeds are drawn again', async () => {
+  const d = clean({ things: [{ what: 'books', at: 'in_front' }] }); assert.equal(d.things[0].what, 'table'); assert.equal(d.things[0].top, 'books'); assert.deepEqual(clean(d), d);
+  const c = clean({ place: 'park', sketches: [{ name: 'coaster car', shapes: ['r 0 -9 9 9 1 #ffffff'] }], things: [{ what: 'coaster car', at: 'under' }] }); assert.equal(c.things[0].what, 'coaster_car'); assert.equal(c.place, 'amusement_park'); assert.match(draw(c, {}), /ties/); assert.deepEqual(clean(c), c);
+  const w = world(); await w.play('eat soup'); w.db.exec("UPDATE deeds SET scene = '{}', words = 2"); const l = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.equal(l.short[0].letters, 7);
+  await w.play('eat soup', 2); assert.match(w.db.prepare('SELECT scene FROM deeds').get().scene, /"v":2/);
 });
 test('uses Claude when there is a key', async () => {
   const w = world(), real = globalThis.fetch; let sent; w.env.ANTHROPIC_API_KEY = 'test';

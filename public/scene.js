@@ -15,7 +15,7 @@ export const randomMe = (r = Math.random) => Object.fromEntries(Object.entries(L
 
 // A pose is mixed from parts: a body, two separate arms and a movement.
 // Arms are [elbow x, elbow y, hand x, hand y] on the right side; the left side is mirrored.
-const A = { down: [27, -48, 25, -35], up: [34, -62, 38, -80], mouth: [34, -58, 17, -72], eyes: [34, -62, 18, -84], front: [30, -46, 12, -42], wide: [32, -54, 45, -56], head: [44, -72, 33, -102], hip: [38, -48, 22, -35], ear: [40, -64, 31, -84], knee: [33, -42, 24, -24], around: [44, -60, 60, -50], pet: [36, -42, 47, -24] };
+const A = { down: [27, -48, 25, -35], up: [34, -62, 38, -80], mouth: [34, -58, 17, -72], eyes: [34, -62, 18, -84], front: [30, -46, 12, -42], wide: [32, -54, 45, -56], head: [44, -72, 33, -102], hip: [38, -48, 22, -35], ear: [40, -64, 31, -84], knee: [33, -42, 24, -24], around: [44, -60, 60, -50], pet: [36, -42, 47, -24], pull: [48, -74, 43, -103] };
 export const ARMS = Object.keys(A);
 export const BODIES = ['stand', 'squat', 'sit', 'sit_floor', 'kneel', 'lie', 'handstand', 'fly', 'crawl', 'lunge', 'split', 'plank', 'side_plank', 'bridge', 'teaser', 'legs_up', 'arabesque', 'tree', 'downdog', 'kick'];
 export const MOVES = ['still', 'sway', 'bounce', 'shake', 'twerk', 'dougie', 'walk', 'run', 'jump', 'spin', 'pulse'];
@@ -35,11 +35,11 @@ const RIG = {
   downdog: { hip: [6, -64], a: -126, legs: [[16, -36, 22, -4], [22, -34, 32, -4]], arms: [[-42, -26, -56, -5], [-36, -22, -48, -4]] },
   kick: { hip: [-6, -36], a: -14, legs: [[-8, -20, -8, -4], [18, -52, 48, -68]], up: 'front' },
 };
-export const AT = ['left_hand', 'right_hand', 'each_hand', 'both_hands', 'under', 'above', 'on_head', 'on_back', 'ground', 'along', 'in_front'];
+export const AT = ['left_hand', 'right_hand', 'each_hand', 'both_hands', 'under', 'above', 'on_head', 'on_back', 'ground', 'along', 'in_front', 'behind'];
 export const SIDES = ['left', 'right'], FAR = ['touching', 'near', 'far'];
 export const COSTUMES = ['none', ...GARMENTS, 'shirt', 'dress', 'suit', 'trench coat', 'gown', 'swimsuit', 'robe', 'animal'];
 export const HATS = ['none', 'crown', 'cowboy', 'tophat', 'beanie', 'chef', 'helmet', 'party', 'santa', 'graduation', 'veil'];
-export const FACES = ['happy', 'cry', 'angry', 'shock', 'sleepy', 'cool', 'love', 'laugh', 'tongue', 'dizzy'];
+export const FACES = ['happy', 'cry', 'angry', 'shock', 'sleepy', 'cool', 'love', 'laugh', 'tongue', 'dizzy', 'stressed'];
 export const FX = ['none', 'rain', 'snow', 'hearts', 'confetti', 'fire', 'music', 'sparkles', 'bubbles', 'money', 'fireworks'];
 
 const EMOJI = /^[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f]{1,12}$/u;
@@ -52,11 +52,14 @@ const SHAPE = [`e(?: ${NUM}){4} ${HEX}`, `r(?: ${NUM}){5} ${HEX}`, `p ${HEX} ${P
 const shapes = (v, n) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').map(x => x.replace(/\s+/g, ' ').trim()).filter(x => SHAPE.some(q => q.test(x))).slice(0, n);
 const paint = l => l.map(x => { const w = x.split(' '); return w[0] === 'e' ? E(w[1], w[2], Math.abs(w[3]), Math.abs(w[4]), w[5]) : w[0] === 'r' ? Q(w[1], w[2], Math.abs(w[3]), Math.abs(w[4]), w[6], Math.abs(w[5])) : w[0] === 'p' ? F(w.slice(2).join(' '), w[1]) : L(w.slice(3).join(' '), w[1], w[2]); }).join('');
 
+// Other names for drawings that are ready.
+const ALIAS = [[/\bfart|\bgas cloud/, 'fart'], [/coaster.*(car|cart|train|seat)|roller ?coaster|^coaster$/, 'coaster_car'], [/tooth ?brush/, 'toothbrush'], [/charg(er|ing)/, 'charging_phone'], [/noodle|ramen|udon|spaghetti/, 'noodles'], [/homework|worksheet/, 'homework']];
+const named = v => { const w = String(v ?? '').toLowerCase().trim(); return Object.hasOwn(LIB, w) ? w : ALIAS.find(([re]) => re.test(w))?.[1] || w; };
 // Never trust model output: everything becomes a known word, a hex colour or a checked shape. An emoji is only the last resort.
 export function clean(s = {}) {
   const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d, seen = new Set();
-  const sketches = (Array.isArray(s.sketches) ? s.sketches : []).map(k => ({ name: String(k?.name ?? '').toLowerCase().trim(), seat: Math.min(100, Math.max(0, Number(k?.seat) || 0)), shapes: shapes(k?.shapes, 24) })).filter(k => /^[a-z0-9][a-z0-9 _-]{0,30}$/.test(k.name) && k.shapes.length && !Object.hasOwn(LIB, k.name)).slice(0, 4);
-  const known = v => { const w = String(v ?? '').toLowerCase().trim(); return Object.hasOwn(LIB, w) || sketches.some(k => k.name === w) ? w : emo(v); };
+  const sketches = (Array.isArray(s.sketches) ? s.sketches : []).map(k => ({ name: named(k?.name), seat: Math.min(100, Math.max(0, Number(k?.seat) || 0)), shapes: shapes(k?.shapes, 24) })).filter(k => /^[a-z0-9][a-z0-9 _-]{0,30}$/.test(k.name) && k.shapes.length && !Object.hasOwn(LIB, k.name)).slice(0, 4);
+  const known = v => { const w = named(v); return Object.hasOwn(LIB, w) || sketches.some(k => k.name === w) ? w : emo(v); };
   const things = (Array.isArray(s.things) ? s.things : []).map(t => ({ what: known(t?.what), at: pick(t?.at, AT, 'ground'), color: hex(t?.color, ''), flip: t?.flip === true, size: pick(t?.size, ['s', 'm', 'l'], 'm'), count: Math.min(12, Math.max(1, Math.round(Number(t?.count)) || 1)), top: known(t?.top) }))
     .filter(t => t.what && !seen.has(t.what) && seen.add(t.what)).slice(0, 5);
   const o = {
@@ -65,6 +68,16 @@ export function clean(s = {}) {
   };
   // A card table is only for cards. Anything else set on it gets a plain one.
   for (const t of things) if (t.what === 'card_table' && t.top && !['cards', 'cards_fan'].includes(t.top)) { t.what = 'table'; t.color = ''; }
+  for (const t of things) {
+    if (t.what === 'bowl' && t.top === 'noodles') { t.what = 'noodles'; t.top = ''; }
+    if (t.what === 'fart') { t.at = 'behind'; t.color = ''; t.count = 1; t.size = 'm'; }
+    if (t.what === 'coaster_car') { t.at = 'under'; t.size = 'm'; t.count = 1; o.body = 'sit'; o.travel = 'none'; o.air = false; if (o.place === 'nowhere' || o.place === 'park') { o.place = 'amusement_park'; o.wall = o.floor = ''; o.backdrop = []; } }
+    if (t.what === 'toothbrush' && ['left_hand', 'right_hand'].includes(t.at)) o[t.at.split('_')[0]] = 'mouth';
+  }
+  if (things.some(t => t.what === 'charging_phone')) { const i = things.findIndex(t => t.what === 'phone'); if (i >= 0) { const [q] = things.splice(i, 1), t = things.find(t => t.what === 'charging_phone'); if (!/hand/.test(t.at)) t.at = q.at; } }
+  // Small things in front of someone need a table to lie on.
+  const small = t => t.at === 'in_front' && LIB[t.what] && !LIB[t.what].seat && !PETS.includes(t.what) && LIB[t.what].h < 60;
+  if (things.some(small) && things.filter(t => t.at === 'in_front' && !PETS.includes(t.what)).every(small)) { const [q, ...more] = things.filter(small); more.forEach(t => t.at = 'ground'); things[things.indexOf(q)] = { what: 'table', at: 'in_front', color: '', flip: false, size: 'm', count: 1, top: q.what }; }
   // Things that only make sense one way.
   for (const t of things) {
     if (t.what === 'parachute') { t.at = 'above'; o.air = true; for (const k of ['left', 'right']) if (['down', 'hip'].includes(o[k]) && o.move !== 'twerk') o[k] = 'up'; }
@@ -241,6 +254,12 @@ const LIB = {
   clock: { h: 96, c: '#C9A27E', d: c => Q(-15, -66, 30, 62, c, 6) + Q(-20, -8, 40, 8, dark(c), 3) + Q(-9, -50, 18, 36, '#F7EAD6', 5) + L('M0-50V-28', '#F1C66A', 2.5) + E(0, -24, 5.5, 5.5, '#F1C66A') + E(0, -74, 24, 24, c) + E(0, -74, 19, 19, '#FFFDF6') + L('M0-74V-88', '#5E5A78', 3) + L('M1.5-74V-84', '#5E5A78', 4) + E(0, -74, 2.5, 2.5, '#EC7F79') },
   ring: { h: 30, c: '#F7D774', d: c => `<circle cx="0" cy="-10" r="9" fill="none" stroke="${c}" stroke-width="4"/>` + F('M-7-25L-4-30H4L7-25L0-17Z', '#CFEAF5') },
   letter: { h: 26, c: '#FFFFFF', d: c => Q(-20, -26, 40, 26, '#E9DDD0', 3) + Q(-18.5, -24.5, 37, 23, c, 2) + L('M-17-23L0-11L17-23', '#D9C7B8', 2.5) + heart(0, -11, .8) },
+  fart: { h: 44, c: '#A9B85C', d: c => E(-4, -14, 17, 13, dark(c, .22)) + E(12, -12, 14, 11, dark(c, .22)) + E(-20, -14, 14, 12, c) + E(-6, -26, 17, 14, c) + E(12, -20, 15, 12, c) + E(-28, -34, 8, 7, c) + E(-38, -44, 4.5, 4, c) + L('M-14-24q6-8 12 0t11-2', '#6F7F2E', 2.6) },
+  toothbrush: { grip: 1, h: 40, c: '#3E9BD0', d: c => L('M-14-3H30', dark(c, .1), 6) + Q(-24, -6, 15, 6, dark(c, .1), 3) + Q(-23, -13, 13, 8, '#FFFFFF', 2) + L('M-19-13v5M-15-13v5', '#BFD9E6', 1.4) },
+  charging_phone: { grip: 1, h: 46, c: '#5E5A78', d: c => L('M0 4C-6 26 26 22 25 44', '#FFFFFF', 5) + L('M0 4C-6 26 26 22 25 44', '#5E5A78', 2.6) + Q(12, 38, 28, 19, '#FFFFFF', 4) + Q(14, 40, 24, 15, '#D9D4E2', 3) + E(21, 47, 1.8, 2.6, '#5E5A78') + E(31, 47, 1.8, 2.6, '#5E5A78') + Q(-14, -42, 28, 46, c, 5) + Q(-11, -37, 22, 35, '#FFFFFF', 2) + Q(-3, -34, 6, 3, '#6FBF73', 1) + Q(-7, -31, 14, 24, '#6FBF73', 3) + F('M2-29L-5-18H-1L-2-10L5-21H1Z', '#FFF3A8') },
+  noodles: { h: 34, c: '#E0716C', d: c => E(0, -20, 25, 8, '#FFF1CF') + L('M-18-21q5-7 10 0t10 0t10 0M-12-17q5-6 10 0t10 0', '#EDBE55', 3) + E(12, -23, 6, 4.5, '#FFFFFF') + E(12, -23, 2.6, 2.2, '#F2A93B') + L('M2-22L22-48M7-21L29-45', '#8C5E48', 3) + F('M-27-20H27Q24 0 9 0H-9Q-24 0-27-20Z', c) + L('M-22-12Q0-6 22-12', '#FFFFFF80', 2.5) },
+  homework: { h: 26, c: '#FFFFFF', d: c => F('M-38 2L-28-22H20L30 2Z', '#D8CFC6') + F('M-36 0L-27-21H19L28 0Z', c) + L('M-22-16H6M-24-11H10M-26-6H0', '#9DB4CF', 2) + L('M11-17l5 4M16-17l-5 4M14-9l5 4M19-9l-5 4', '#E0605A', 2) + L('M34-2L46-24', '#F2B53C', 5) + L('M34-2l1.500-3', '#5E5A78', 5) },
+  coaster_car: { h: 48, seat: 27, front: 1, c: '#EC7F79', d: c => E(-28, -6, 7, 7, '#5E5A78') + E(28, -6, 7, 7, '#5E5A78') + F('M-50-44Q-50-49-44-49H36Q54-44 60-22Q61-9 50-9H-46Q-54-9-54-18Z', c) + F('M-53-27H59L60-19H-54Z', '#FFFFFF') + E(50, -29, 5, 5, '#FBE08F') + L('M-36-49Q-36-60-24-60H22Q32-60 32-49', '#5E5A78', 5) },
   jetpack: { h: 60, c: '#B8B4C8', d: c => Q(-34, -58, 18, 40, c, 8) + Q(16, -58, 18, 40, c, 8) + F('M-31-18h12l-6 20zM19-18h12l-6 20z', '#F5B45A') },
 };
 export const THINGS = Object.keys(LIB);
@@ -252,14 +271,14 @@ function thing(s, t, x, y, z, mid) {
   const l = def(s, t.what), k = SZ[t.size] * (l?.sketch ? z / 80 : 1), h = l ? l.h : z * .86, grip = l?.grip && mid, turn = t.flip && t.what !== 'umbrella', q = t.top && def(s, t.top);
   const body = l ? l.d(t.color || l.c, t.flip) : T(t.what, 0, 0, z, t.color ? `filter="url(#${tint(t.color)})"` : '');
   const top = !t.top ? '' : q ? `<g transform="translate(${t.what === 'heel' ? -9 : 0} ${-h * (t.what === 'heel' ? .36 : .8)}) scale(${q.sketch ? .4 : .8})">${q.d(q.c)}</g>` : T(t.top, 0, -h * .7, z * .6);
-  return `<g transform="translate(${x} ${y}) scale(${k.toFixed(3)})"><g transform="translate(0 ${grip ? 0 : mid ? h / 2 : 0})"><g${turn ? ` transform="rotate(180 0 ${-h / 2})"` : ''}>${body}</g>${top}</g></g>`;
+  return `<g transform="translate(${x} ${y}) scale(${k.toFixed(3)})"><g class="${t.live ? PETS.includes(t.what) ? 'id' : 'wb' : ''}" style="animation-delay:-${t.live || 0}s"><g transform="translate(0 ${grip ? 0 : mid ? h / 2 : 0})"><g${turn ? ` transform="rotate(180 0 ${-h / 2})"` : ''}>${body}</g>${top}</g></g></g>`;
 }
 // Several of the same thing: each one apart, and animals each with their own coat.
 const COATS = ['#F5B48A', '#5E5A78', '#FFFFFF', '#C9A27A', '#B8B4C8', '#8A5F4A', '#EFE3CF'];
 const each = t => Array.from({ length: t.count || 1 }, (_, i) => t.count > 1 && !t.color && ['cat', 'dog', 'horse'].includes(t.what) ? { ...t, color: COATS[i % COATS.length] } : t);
 const bunch = (s, t, x, y, z, mid, up) => { const l = each(t); return l.map((q, i) => { const k = i - (l.length - 1) / 2; return thing(s, q, x + (up ? 0 : k * 15), y + (up ? -i * 24 : Math.abs(k) * 4), z, mid); }).join(''); };
 const under = s => s.things.find(t => t.at === 'under'), lift = s => { const t = under(s); if (!t) return 0; const l = def(s, t.what), k = SZ[t.size]; return (l ? (l.seat ?? l.h) * (l.sketch ? 1.05 : 1) : 44) * k; };
-const size1 = s => { const has = w => s.things.some(t => t.what === w); return { tall: lift(s) + (has('parachute') ? 240 : s.things.some(t => t.at === 'above') ? 190 : has('umbrella') ? 152 : ({ lie: 60, crawl: 60, plank: 88, side_plank: 100, bridge: 80, legs_up: 90, downdog: 84, teaser: 112, split: 124 }[s.body] || 130)) + (s.air ? 20 : 0) + (s.move === 'jump' ? 20 : 0), wide: has('parachute') || has('bed') || has('mat') ? 1.9 : RIG[s.body] && !['tree', 'lunge'].includes(s.body) ? 1.7 : TURN[s.body] && s.body !== 'handstand' ? 1.7 : has('umbrella') || has('wings') || has('bathtub') || has('horse') || s.things.some(t => t.at === 'under' && def(s, t.what)?.sketch) ? 1.4 : 1 }; };
+const size1 = s => { const has = w => s.things.some(t => t.what === w); return { tall: lift(s) + (has('parachute') ? 240 : s.things.some(t => t.at === 'above') ? 190 : has('umbrella') ? 152 : ({ lie: 60, crawl: 60, plank: 88, side_plank: 100, bridge: 80, legs_up: 90, downdog: 84, teaser: 112, split: 124 }[s.body] || 130)) + (s.air ? 20 : 0) + (s.move === 'jump' ? 20 : 0), wide: has('parachute') || has('bed') || has('mat') ? 1.9 : RIG[s.body] && !['tree', 'lunge'].includes(s.body) ? 1.7 : TURN[s.body] && s.body !== 'handstand' ? 1.7 : has('umbrella') || has('wings') || has('bathtub') || has('horse') || has('coaster_car') || has('fart') || has('charging_phone') || s.things.some(t => t.at === 'under' && def(s, t.what)?.sketch) ? 1.4 : 1 }; };
 const size = s => { const a = size1(s); return { tall: Math.max(a.tall, s.thought ? 190 + lift(s) : 0, ...s.cast.map(q => size1({ ...q, sketches: s.sketches }).tall)), wide: s.cast.length || s.thought || s.things.some(t => t.at === 'in_front') ? Math.max(a.wide, (group(s).span + 105) / 100, s.things.some(t => t.at === 'in_front') ? 1.6 : 1) : a.wide }; };
 
 // Where the others stand, and where that puts me so the group stays centred.
@@ -294,26 +313,28 @@ function solo(look, s) {
   // Arms: skin underneath, with a short sleeve over the first part or a long one over all of it.
   const sleeved = (x0, y0, a, b, x, y) => { const mx = t => (1 - t) ** 2 * x0 + 2 * t * (1 - t) * a + t * t * x, my = t => (1 - t) ** 2 * y0 + 2 * t * (1 - t) * b + t * t * y; return (out.sleeve === 'long' ? L(`M${x0} ${y0}Q${a} ${b} ${x} ${y}`, out.arms, 11) : L(`M${x0} ${y0}Q${a} ${b} ${x} ${y}`, skin, 9) + ({ short: 12, wide: 16, puff: 17 }[out.sleeve] ? L(`M${x0} ${y0}L${mx(out.sleeve === 'wide' ? .5 : .3).toFixed(1)} ${my(out.sleeve === 'wide' ? .5 : .3).toFixed(1)}`, out.arms, { short: 12, wide: 16, puff: 17 }[out.sleeve]) : '')) + E(x, y - 1, 5.5, 5.5, skin); };
   const arm = (k, d) => { const [a, b, x, y] = A[k]; return sleeved(d * 18, -57, d * a, b, d * x, y); };
-  const eyes = { sleepy: L('M-15-75q4 4 8 0M7-75q4 4 8 0', K, 2.2), cool: Q(-20, -82, 17, 10, K, 4) + Q(3, -82, 17, 10, K, 4) + Q(-5, -80, 10, 3, K), love: heart(-11, -76, .8) + heart(11, -76, .8), laugh: L('M-16-74q5-7 10 0M6-74q5-7 10 0', K, 2.4), dizzy: L('M-15-80l8 8M-7-80l-8 8M7-80l8 8M15-80l-8 8', K, 2.2), shock: E(-11, -77, 4, 4.5, K) + E(11, -77, 4, 4.5, K), angry: E(-11, -75, 2.6, 2.6, K) + E(11, -75, 2.6, 2.6, K) + L('M-16-83l8 3M16-83l-8 3', K, 2.2) }[face] || E(-11, -76, 2.6, 2.8, K) + E(11, -76, 2.6, 2.8, K);
-  const mouth = { cry: L('M-4-62q4-4 8 0', K, 2), angry: L('M-4-64h8', K, 2), sleepy: L('M-2-66q2 2 4 0', K, 2), shock: E(0, -64, 3.5, 4.5, K), laugh: F('M-10-69H10Q9-55 0-55T-10-69Z', K) + E(0, -58, 5, 3, '#F08A8A') + E(-21, -73, 2.5, 3.5, '#7DB9DE') + E(21, -73, 2.5, 3.5, '#7DB9DE'), tongue: L('M-6-67q6 5 12 0', K, 2) + F('M-1-65h7v4q-3.500 5-7 0z', '#F08A8A'), dizzy: L('M-7-64q3-4 5 0t5 0t4 0', K, 2) }[face] || L('M-5-67.500q5 5 10 0', K, 2);
-  const brow = ['#F5EFE6', '#F1D79C'].includes(hair) ? '#C9A26A' : dark(hair, .2), calm = !['shock', 'angry', 'cool', 'dizzy'].includes(face), wearing = s.hat === 'none' && !hood && m.h !== SCARF, acc = own && fit === 'slip dress' ? '#8F86C9' : bc, ad = dark(acc);
+  const eyes = { sleepy: L('M-15-75q4 4 8 0M7-75q4 4 8 0', K, 2.2), cool: Q(-20, -82, 17, 10, K, 4) + Q(3, -82, 17, 10, K, 4) + Q(-5, -80, 10, 3, K), love: heart(-11, -76, .8) + heart(11, -76, .8), laugh: L('M-16-74q5-7 10 0M6-74q5-7 10 0', K, 2.4), stressed: L('M-16-80l8 4l-8 4M16-80l-8 4l8 4', K, 2.4), dizzy: L('M-15-80l8 8M-7-80l-8 8M7-80l8 8M15-80l-8 8', K, 2.2), shock: E(-11, -77, 4, 4.5, K) + E(11, -77, 4, 4.5, K), angry: E(-11, -75, 2.6, 2.6, K) + E(11, -75, 2.6, 2.6, K) + L('M-16-83l8 3M16-83l-8 3', K, 2.2) }[face] || E(-11, -76, 2.6, 2.8, K) + E(11, -76, 2.6, 2.8, K);
+  const mouth = { cry: L('M-4-62q4-4 8 0', K, 2), angry: L('M-4-64h8', K, 2), sleepy: L('M-2-66q2 2 4 0', K, 2), shock: E(0, -64, 3.5, 4.5, K), laugh: F('M-10-69H10Q9-55 0-55T-10-69Z', K) + E(0, -58, 5, 3, '#F08A8A') + E(-21, -73, 2.5, 3.5, '#7DB9DE') + E(21, -73, 2.5, 3.5, '#7DB9DE'), tongue: L('M-6-67q6 5 12 0', K, 2) + F('M-1-65h7v4q-3.500 5-7 0z', '#F08A8A'), stressed: Q(-7, -68, 14, 7, K, 3) + Q(-5.5, -66.5, 11, 4, '#FFFFFF', 1) + L('M0-66V-63', K, 1), dizzy: L('M-7-64q3-4 5 0t5 0t4 0', K, 2) }[face] || L('M-5-67.500q5 5 10 0', K, 2);
+  const brow = ['#F5EFE6', '#F1D79C'].includes(hair) ? '#C9A26A' : dark(hair, .2), calm = !['shock', 'angry', 'cool', 'dizzy', 'stressed'].includes(face), wearing = s.hat === 'none' && !hood && m.h !== SCARF, acc = own && fit === 'slip dress' ? '#8F86C9' : bc, ad = dark(acc);
   const extra = (calm ? L('M-14-84q3-1.500 6 0M8-84q3-1.500 6 0', brow, 1.6) : '') + ['', L('M-19-81h15v7q0 4-4 4h-7q-4 0-4-4zM4-81h15v7q0 4-4 4h-7q-4 0-4-4zM-4-79h8', K, 1.8), `<circle cx="-11" cy="-76" r="8" fill="#FFFFFF40" stroke="#C79A5B" stroke-width="1.800"/><circle cx="11" cy="-76" r="8" fill="#FFFFFF40" stroke="#C79A5B" stroke-width="1.800"/>` + L('M-3-77h6', '#C79A5B', 1.8), [[-19, -70], [-15, -68], [-21, -66], [19, -70], [15, -68], [21, -66], [-3, -72], [3, -72]].map(([x, y]) => E(x, y, 1, 1, mix(skin, '#8A5F4A', .5))).join(''), L('M-22-69l-3 4M-18-69l-3 4M18-69l-3 4M22-69l-3 4', '#EC7F79', 1.6), calm ? L('M-15-79Q-11-82-7-79.500M-15-79l-3.500-2M15-79Q11-82 7-79.500M15-79l3.500-2', K, 1.6) : '', `<circle cx="-29" cy="-64" r="4" fill="none" stroke="#E5B552" stroke-width="2"/><circle cx="29" cy="-64" r="4" fill="none" stroke="#E5B552" stroke-width="2"/>`, F('M0-71Q5-74 10-68Q5-68 0-69Q-5-68-10-68Q-5-74 0-71Z', brow),
     ...(wearing ? [F('M-34-92C-37-122-15-127 0-127C15-127 37-122 34-92Z', acc) + Q(-36, -98, 72, 13, ad, 6) + L('M-14-124Q-17-110-15-100M0-126V-100M14-124Q17-110 15-100', ad, 1.5), L('M-33-82C-36-126 36-126 33-82', '#FFFFFF', 5) + L('M-33-82C-36-126 36-126 33-82', acc, 3) + Q(-40, -90, 12, 22, acc, 6) + Q(28, -90, 12, 22, acc, 6)] : ['', ''])][m.f];
-  const up = lift(s), sat = s.body === 'sit', step = ['walk', 'run'].includes(s.move), foot = Math.min(up - 19, 10), both = f => f(-1) + f(1);
+  const ride = under(s)?.what === 'coaster_car', up = lift(s), sat = s.body === 'sit', step = ['walk', 'run'].includes(s.move), foot = Math.min(up - 19, 10), both = f => f(-1) + f(1);
   // Sitting is drawn from the front: knees over the body, shins hanging down.
-  const legs = sat ? both(d => E(d * 12, -19, 10, 8, leg) + L(`M${d * 14}-17V${foot - 3}`, leg, 11) + shoeAt(d * 15, foot))
+  const legs = ride ? '' : sat ? both(d => E(d * 12, -19, 10, 8, leg) + L(`M${d * 14}-17V${foot - 3}`, leg, 11) + shoeAt(d * 15, foot))
     : s.body === 'sit_floor' ? both(d => L(`M${d * 11}-19L${d * 19}-11`, leg, 13) + E(d * 22, -9, 8, 9, shoe)) : s.body === 'kneel' ? both(d => E(d * 12, -10, 12, 7, leg))
     : s.body === 'squat' ? both(d => L(`M${d * 8}-22L${d * 25}-19L${d * 20}-7`, leg, 12) + shoeAt(d * 23, -3))
     : both(d => `<g class="${step ? 'st' + (d > 0 ? ' s2' : '') : ''}">${L(`M${d * 9}-20V-6`, leg, 12) + shoeAt(d * 11.5, -3.5)}</g>`);
   const head = `<g transform="translate(0 -10)"><g class="${face === 'laugh' ? 'lol' : ''}">${hood || m.h === SCARF ? '' : E(-30, -75, 4, 5.500, skin) + E(30, -75, 4, 5.500, skin)}${E(0, -76, hood ? 27 : 30, hood ? 24 : 26, skin)}${E(-19, -67, 4.5, 2.5, '#F6A79FA0') + E(19, -67, 4.5, 2.5, '#F6A79FA0')}${fr}${eyes}${mouth}${extra}${face === 'cry' ? L('M-13-70v9M13-70v9', '#7DB9DE', 4) : ''}${HT[s.hat] ? `<g transform="scale(.74)">${HT[s.hat]}</g>` : ''}</g></g>`;
   // Something held to the mouth stays beside the face, so the face is not covered.
-  const hand = (k, d) => { const w = s[k.split('_')[0]], [, , x, y] = A[w], eat = w === 'mouth'; return [...at(k), ...at('each_hand')].map(t => bunch(s, eat && t.size === 'l' ? { ...t, size: 'm' } : t, d * (x + (LIB[t.what]?.grip ? 0 : eat && LIB[t.what] ? 18 : 5)), y, 28, true)).join(''); };
-  const mid = at('both_hands').map(t => bunch(s, t, 0, s.right === 'up' ? -132 : s.right === 'mouth' ? -66 : -42, 36, true)).join('');
+  const hand = (k, d) => { const w = s[k.split('_')[0]], [, , x, y] = A[w], eat = w === 'mouth', tuft = w === 'pull' ? `<g transform="translate(${d * x} ${y})">${L(`M${-d * 20} 6Q${-d * 10}-8 0 0M${-d * 22}-2Q${-d * 10}-14 0-2M0-2L${d * 5}-17M${d}-1L${d * 13}-12M0-1L${-d * 3}-16M${d * 2} 0L${d * 15}-3`, dark(hair, .08), 3) + E(0, 0, 5.5, 5.5, skin)}</g>` : ''; return tuft + [...at(k), ...at('each_hand')].map(t => t.what === 'toothbrush' && eat ? `<g transform="translate(${d * 22} -73) scale(${d * 1.15} 1.15)">${LIB.toothbrush.d(t.color ? dark(t.color, .25) : LIB.toothbrush.c)}</g>` + E(-6, -72, 4, 3.5, '#FFFFFF') + E(0, -70, 5, 4, '#FFFFFF') + E(6, -72, 4, 3.5, '#FFFFFF') + E(2, -66, 3, 3, '#FFFFFF') + E(d * 22, -73, 5.5, 5.5, skin) : bunch(s, eat && t.size === 'l' ? { ...t, size: 'm' } : t, d * (x + (LIB[t.what]?.grip ? 0 : eat && LIB[t.what] ? 18 : 5)), y, 28, true)).join(''); };
+  const mid = at('both_hands').map(t => bunch(s, t, 0, s.right === 'up' ? -132 : s.right === 'mouth' ? -66 : ride ? -56 : -42, 36, true)).join('');
   const back = at('on_back').map(t => thing(s, t, 0, -8, 60)).join(''), over = at('above').map(t => t.what === 'parachute' ? thing(s, { ...t, size: 'm' }, 0, 0, 1) : bunch(s, t, 0, -132, 56)).join(''), hd = at('on_head').map(t => bunch(s, t, 0, -119, 40, false, true)).join('');
   const hips = s.move === 'twerk', low = { squat: 5, sit_floor: 4, kneel: 7 }[s.body] || 0, drop = `<g transform="translate(0 ${low})">`;
   const scalp = hood || m.h === SCARF ? '' : E(0, -81, 31.5, 28, hair), behind = `<g transform="translate(0 -10)">${bk}${scalp}</g>`;
+  // What the hands are busy with keeps moving.
+  const busy = (k, svg) => { const d = k === 'left' ? 'l' : 'r', a = at(k + '_hand').some(t => t.what === 'toothbrush') ? 'br' : s[k] === 'pull' ? 'pl ' + d : ['mouth', 'eyes'].includes(s[k]) ? 'ea' : ''; return a && svg ? `<g class="${a}">${svg}</g>` : svg; };
   // For twerking only the hips move, so the legs and head stay put.
-  const core = `${back}${sat ? '' : legs}${drop}${behind}${hips ? `<g class="tw">${body}</g>` : body}${sat ? legs : ''}${head}${arm(s.left, -1)}${arm(s.right, 1)}${hand('left_hand', -1)}${hand('right_hand', 1)}${mid}${hd}</g>`;
+  const core = `${back}${sat ? '' : legs}${drop}${behind}${hips ? `<g class="tw">${body}</g>` : body}${sat ? legs : ''}${head}${busy('left', arm(s.left, -1))}${busy('right', arm(s.right, 1))}${busy('left', hand('left_hand', -1))}${busy('right', hand('right_hand', 1))}${mid}${hd}</g>`;
   // Side poses: legs and arms are placed on the floor plan, the torso and head turn around the hip.
   const rg = RIG[s.body]; let side = '';
   if (rg) {
@@ -325,9 +346,11 @@ function solo(look, s) {
     side = `${lg(0)}${free('left') ? fa(0, -1) : ''}<g transform="translate(${hx} ${hy}) rotate(${rg.a}) translate(0 20)">${back}<g transform="rotate(${-rg.a * .7} 0 -84)">${behind}</g>${hips ? `<g class="tw">${body}</g>` : body}<g transform="rotate(${-rg.a * .7} 0 -84)">${head}${hd}</g>${free('left') ? '' : la('left', -1)}${free('right') ? '' : la('right', 1)}${hand('left_hand', -1)}${hand('right_hand', 1)}${mid}</g>${lg(1)}${free('right') ? fa(1, 1) : ''}`;
   }
   const cls = { sway: 'sw', bounce: 'sb', shake: 'rn', dougie: 'dg', walk: 'sw', run: 'rn', jump: 'jp', spin: 'sp', pulse: rg ? '' : 'sb' }[s.move] || '', tr = TURN[s.body];
-  const posed = `<g class="${cls}">${side || core}</g>`, placed = `<g transform="translate(0 ${-(sat ? up - 15 : up)})">${tr ? `<g transform="translate(${tr[1]} ${tr[2]}) rotate(${tr[0]})">${posed}</g>` : posed}</g>`;
+  const posed = `<g class="${cls || (hips ? '' : 'id')}" style="animation-delay:-${((m.h * 7 + m.c * 3 + m.hc) % 11) / 5}s">${side || core}</g>`, placed = `<g transform="translate(0 ${-(sat ? up - 15 : up)})">${tr ? `<g transform="translate(${tr[1]} ${tr[2]}) rotate(${tr[0]})">${posed}</g>` : posed}</g>`;
+  const puffs = at('behind').map(t => `<g transform="translate(${tr ? -64 : -46} ${-20 - (tr ? 0 : up)})"><g class="pf">${thing(s, t, 0, 10, 50)}</g></g>`).join('');
+  const zs = face === 'sleepy' ? `<g transform="translate(${tr ? -14 : 30} ${tr ? -58 - up : -112 - up})">${[[0, 0, 1], [13, -13, 1.35], [30, -30, 1.8]].map(([x, y, k], i) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="up" style="animation-delay:-${i * .5}s">${L('M-3-3H3L-3 4H3', '#7D77A8', 2.2)}</g></g>`).join('')}</g>` : '';
   const u = under(s), seat = u ? thing(s, u, 0, 0, 84) : '', front = LIB[u?.what]?.front, rides = u && s.travel === 'none' && !['chair', 'toilet', 'bed', 'table', 'bathtub', 'mat', 'skis'].includes(u.what);
-  return `<g transform="translate(0 ${s.air ? -20 : 0})"><g class="${{ zigzag: 'tz', across: 'ta' }[s.travel] || ''}"><g class="${s.air ? 'air' : rides ? 'sw' : ''}">${over}${front ? '' : seat}${placed}${front ? seat : ''}</g></g></g>`;
+  return `<g transform="translate(0 ${s.air ? -20 : 0})"><g class="${{ zigzag: 'tz', across: 'ta' }[s.travel] || ''}"><g class="${s.air ? 'air' : u?.what === 'coaster_car' ? 'cr' : rides ? 'sw' : ''}">${over}${puffs}${front ? '' : seat}${placed}${front ? seat : ''}${zs}</g></g></g>`;
 }
 
 /* ---------- places: [back, floor, (width, horizon) => details] ---------- */
@@ -338,7 +361,11 @@ const pine = (x, y, z, f) => Q(x - 4, y - 10, 8, 14, '#C9A88F') + F(`M${x} ${y -
 const windows = (g, f) => row(4, x => Q(x - 48, g - 118, 96, 76, f, 6) + Q(x - 3, g - 118, 6, 76, '#FFFFFF'));
 const stars = g => many(40, i => E((i * 83 + 17) % W, (i * 57 + 11) % g, 1.5 + i % 2, 1.5 + i % 2, '#FFFFFF'));
 const BG = {
-  nowhere: ['#FBF6EC', '#FBF6EC', () => ''], street: ['#DDEBF7', '#D5D3DE', g => row(6, (x, i) => { const h = 80 + i * 37 % 60; return Q(x - 46, g - h, 92, h, ['#F9C6BD', '#FBE3A6', '#CFC3E8', '#CCE6C5'][i % 4]) + many(4, j => Q(x - 28 + j % 2 * 34, g - h + 14 + (j >> 1) * 32, 20, 20, '#FFFFFF', 3)); })],
+  nowhere: ['#FBF6EC', '#FBF6EC', () => ''],
+  amusement_park: ['#DDEBF7', '#F3DDB9', g => cloud(300, 34) + L(`M330 ${g + 4}C380 ${g + 4} 380 ${g - 118} 425 ${g - 118}S470 ${g - 26} 505 ${g - 26}S550 ${g - 92} 610 ${g - 92}`, '#8F86C9', 6) + [[388, 60], [410, 106], [440, 110], [462, 64], [505, 24], [545, 58], [580, 88]].map(([x, h]) => L(`M${x} ${g + 4}V${g - h}`, '#B9B2DC', 4)).join('') + L(`M112 ${g - 84}L76 ${g + 6}M112 ${g - 84}L148 ${g + 6}`, '#EC9C97', 7) + `<g transform="translate(112 ${g - 84})"><circle r="60" fill="none" stroke="#EC9C97" stroke-width="6"/><circle r="44" fill="none" stroke="#F6C3BE" stroke-width="3"/>` + many(8, i => { const a = i * Math.PI / 4, x = Math.cos(a) * 60, y = Math.sin(a) * 60; return L(`M0 0L${x.toFixed(0)} ${y.toFixed(0)}`, '#F6C3BE', 3) + Q((x - 9).toFixed(0), (y - 2).toFixed(0), 18, 17, ['#FBE08F', '#A9CFE8', '#B7DBAE', '#CFC3E8'][i % 4], 6); }) + E(0, 0, 8, 8, '#FBE08F') + '</g>' + F(`M196 ${g + 4}V${g - 34}H270V${g + 4}Z`, '#FFFFFF') + F(`M188 ${g - 32}L233 ${g - 76}L278 ${g - 32}Z`, '#F9C6BD') + F(`M218 ${g - 32}L233 ${g - 76}L248 ${g - 32}Z`, '#FFFFFF') + F(`M233 ${g - 92}l16 7-16 7z`, '#EC7F79') + F(`M222 ${g + 4}V${g - 20}H244V${g + 4}Z`, '#F9C6BD')],
+  airport: ['#EDF1F7', '#D3CFDC', g => Q(0, 14, W, g - 44, '#CFE4F5') + cloud(60, 60) + cloud(470, 50) + F(`M150 ${g - 58}Q170 ${g - 74} 210 ${g - 74}H400L430 ${g - 112}H452L444 ${g - 66}Q440 ${g - 48} 410 ${g - 48}H180Q150 ${g - 48} 150 ${g - 58}Z`, '#FFFFFF') + many(9, i => E(205 + i * 22, g - 63, 4, 4, '#8FB8E0')) + F(`M260 ${g - 54}L320 ${g - 32}H350L320 ${g - 56}Z`, '#A9CFE8') + F(`M412 ${g - 80}L430 ${g - 112}H452L447 ${g - 80}Z`, '#EC9C97') + [0, 150, 300, 450, 600].map(x => L(`M${x} 14V${g - 30}`, '#FFFFFF', 6)).join('') + many(10, i => i > 3 && i < 6 ? '' : Q(8 + i * 60, g - 34, 46, 28, '#8F9CC4', 7) + Q(6 + i * 60, g - 10, 50, 9, '#7583B0', 4))],
+  parking_lot: ['#DDEBF7', '#BDBBC9', g => cloud(280, 40) + row(4, (x, i) => i === 1 || i === 2 ? '' : F(`M${x - 62} ${g - 4}V${g - 28}Q${x - 60} ${g - 36} ${x - 42} ${g - 38}L${x - 26} ${g - 62}H${x + 24}L${x + 42} ${g - 38}Q${x + 62} ${g - 36} ${x + 62} ${g - 24}V${g - 4}Z`, i ? '#A9CFE8' : '#F5B48A') + F(`M${x - 32} ${g - 38}L${x - 21} ${g - 56}H${x - 3}V${g - 38}ZM${x + 3} ${g - 38}V${g - 56}H${x + 20}L${x + 32} ${g - 38}Z`, '#FFFFFF')) + L(`M300 ${g}V${g - 56}`, '#8F8BA8', 5) + Q(280, g - 102, 40, 46, '#6488C6', 7) + L(`M293 ${g - 66}V${g - 92}H301Q310 ${g - 92} 310 ${g - 84}T301 ${g - 77}H293`, '#FFFFFF', 5), (g, H) => [75, 225, 375, 525].map(x => [-62, 62].map(d => E(x + d * .6, g - 1, 11, 11, x === 75 || x === 525 ? '#5E5A78' : '#BDBBC900')).join('')).join('') + [0, 150, 300, 450, 600].map(x => L(`M${300 + (x - 300) * .95} ${g + 14}L${300 + (x - 300) * 1.5} ${H}`, '#FFFFFF', 6)).join('')],
+  street: ['#DDEBF7', '#D5D3DE', g => row(6, (x, i) => { const h = 80 + i * 37 % 60; return Q(x - 46, g - h, 92, h, ['#F9C6BD', '#FBE3A6', '#CFC3E8', '#CCE6C5'][i % 4]) + many(4, j => Q(x - 28 + j % 2 * 34, g - h + 14 + (j >> 1) * 32, 20, 20, '#FFFFFF', 3)); })],
   city: ['#CFC3E8', '#B9ACD9', g => row(9, (x, i) => { const h = 70 + i * 53 % 90; return Q(x - 30, g - h, 60, h, i % 2 ? '#A99BD0' : '#B5A8D8') + many(6, j => Q(x - 18 + j % 2 * 22, g - h + 10 + (j >> 1) * 20, 11, 11, '#FBE3A6', 2)); })],
   eiffel: ['#DDEBF7', '#CCE6C5', g => cloud(400, 40) + cloud(60, 60) + `<g transform="translate(150 ${g + 4}) scale(.92)">${L('M0-190V-170', '#C9A08A', 4) + L('M-3-168Q-8-70-58 0M3-168Q8-70 58 0', '#C9A08A', 11) + L('M-16-88h32M-30-48h60', '#C9A08A', 9) + L('M-34 0Q0-52 34 0', '#C9A08A', 6)}</g>`],
   park: ['#DDEBF7', '#CCE6C5', g => cloud(260, 45) + tree(70, g + 6, 1.4, '#A9D3A0') + tree(530, g + 6, 1.6, '#B7DBAE') + tree(450, g + 2, 1, '#A9D3A0')], beach: ['#DDEBF7', '#FBEBC8', g => E(520, 50, 28, 28, '#FBE3A6') + Q(0, g - 46, W, 48, '#A9D6E8') + row(6, (x, i) => Q(x, g - 34 + i % 2 * 18, 34, 4, '#FFFFFF', 2))],
@@ -373,14 +400,19 @@ const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const apart = (a, b) => { const [r1, g1, b1] = rgb(a), [r2, g2, b2] = rgb(b), m = (r1 + r2) / 2; return Math.sqrt((2 + m / 256) * (r1 - r2) ** 2 + 4 * (g1 - g2) ** 2 + (2 + (255 - m) / 256) * (b1 - b2) ** 2); };
 export function page(look, s) {
   const m = cleanMe(look), own = s.costume === 'none', l = [own && m.o === 4 ? '' : HAIRC[m.hc], SKIN[m.s], own ? COLORS[m.c] : s.color, own && m.o < 3 ? lower(m) : ''].filter(Boolean);
-  return PAGES.map(p => [Math.min(...l.map(c => apart(p, c))), p]).sort((a, b) => b[0] - a[0])[0][1];
+  // Clouds, brushes and other props have to stand out as well.
+  const main = k => k.shapes.map(x => x.split(' ')).filter(w => w[0] === 'e' || w[0] === 'r').map(w => [Math.abs(w[3] * w[4]) * (w[0] === 'e' ? 3 : 1), w.at(-1)]).sort((a, b) => b[0] - a[0])[0]?.[1];
+  const props = [...s.things, ...s.cast.flatMap(q => q.things)].map(t => { const k = s.sketches.find(q => q.name === t.what); return k ? main(k) : LIB[t.what] ? t.color || LIB[t.what].c : ''; }).filter(Boolean);
+  return PAGES.map(p => [Math.min(...l.map(c => apart(p, c)), ...props.map(c => apart(p, c) * 1.3)), p]).sort((a, b) => b[0] - a[0])[0][1];
 }
 
 // me: a look, or null. people: [{ me, text }]. The whole crowd does the scene together.
 const FLAG = ['#F6B9C4', '#FBE08F', '#B7DBAE', '#CFC3E8', '#F5B48A'];
 const bursts = g => [[90, .34, 1], [505, .3, 1.15], [200, .62, .7], [405, .66, .75], [40, .8, .6], [560, .78, .65]].map(([x, y, k], i) => `<g transform="translate(${x} ${(24 + (g - 24) * y).toFixed(0)}) scale(${k})"><g class="boom" style="animation-delay:-${i * .45}s">${Array.from({ length: 12 }, (_, j) => { const a = j * Math.PI / 6, p = d => `${(Math.cos(a) * d).toFixed(1)} ${(Math.sin(a) * d).toFixed(1)}`; return L(`M${p(12)}L${p(j % 2 ? 26 : 36)}`, FLAG[(i + j % 2) % 5], 4); }).join('')}</g></g>`).join('');
+// One long track, level with the wheels, so every car sits on it. The planks run past underneath.
+const track = (y, k, H) => many(7, i => L(`M${i * 100} ${y + 8 * k}V${H + 9}`, '#B9B2DC', 6 * k)) + `<g class="ties" style="--d:${(-30 * k).toFixed(1)}px">${many(Math.ceil(W / (30 * k)) + 2, i => L(`M${(i * 30 * k).toFixed(1)} ${y + 2 * k}v${8 * k}`, '#7F78B0', 5 * k))}</g>` + L(`M-10 ${y + 1.5 * k}H610`, '#8F86C9', 4.5 * k) + L(`M-10 ${y + 11 * k}H610`, '#8F86C9', 3.5 * k);
 export function draw(raw, me, people = [], { H = 330, label = '' } = {}) {
-  const s = clean(raw), [a0, b0, f] = BG[s.place], auto = s.place === 'nowhere' && !s.wall && !s.backdrop.length && page(me || people[0]?.me, s), a = auto || s.wall || a0, b = auto || s.floor || (s.wall && s.place === 'nowhere' ? s.wall : b0), g = Math.round(H * .5), n = people.length, { tall, wide } = size(s), step = Math.min(112 * wide, 232 / Math.max(1, Math.ceil(n / 2))), few = n <= 4 && me ? Math.min(1, step / (100 * wide)) : 1, big = me ? Math.min(n ? 1.08 * few : 1.4, (H - 34) / tall, 5.6 / wide) : 0;
+  const s = clean(raw), [a0, b0, f, more] = BG[s.place], auto = s.place === 'nowhere' && !s.wall && !s.backdrop.length && page(me || people[0]?.me, s), a = auto || s.wall || a0, b = auto || s.floor || (s.wall && s.place === 'nowhere' ? s.wall : b0), g = Math.round(H * .5), n = people.length, { tall, wide } = size(s), step = Math.min(112 * wide, 232 / Math.max(1, Math.ceil(n / 2))), few = n <= 4 && me ? Math.min(1, step / (100 * wide)) : 1, big = me ? Math.min(n ? 1.08 * few : 1.4, (H - 34) / tall, 5.6 / wide) : 0;
   const z = Math.min(n <= 4 ? few : (n <= 14 ? .8 : n <= 45 ? .6 : n <= 100 ? .46 : .37) / Math.max(1, wide / 1.7) ** .8, (H - 60) / tall), spots = [];
   if (n <= 4 && me) people.forEach((_, i) => spots.push([300 + (i % 2 ? 1 : -1) * step * (1 + (i >> 1)), H - 34]));
   else {
@@ -395,8 +427,9 @@ export function draw(raw, me, people = [], { H = 330, label = '' } = {}) {
   const way = s.things.filter(t => t.at === 'along'), route = s.travel === 'none' || s.air ? way.map(t => [0, 1, 2, 3].map(i => `<g style="transform:${spot(i + 2)}">${thing(s, t, 0, 0, 64)}</g>`).reverse().join('')).join('')
     : s.travel === 'across' ? way.map(t => many(5, i => thing(s, t, 40 + i * 130, g + 26, 50))).join('')
     : [5, 4, 3, 2, 1, 0].map(i => `<g class="along" style="transform:${spot(i)};--t:${spot(i + 2)}">${way.length ? thing(s, i % 2 && way.length === 1 && !way[0].color ? { ...way[0], color: '#8FB6E8' } : way[i % way.length], 0, 0, 64) : L('M-30 0H10M24 0H34', '#0000000F', 7)}</g>`).join('');
-  const ground = s.things.filter(t => t.at === 'ground').flatMap(each).slice(0, n ? 8 : 12);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ${H}" style="--z:${n > 4 ? 45 : n ? 60 : 95}px" role="group" aria-label="${esc(label || 'the scene')}">${tints && `<defs>${tints}</defs>`}${Q(0, 0, W, H, a)}${f(g)}${Q(0, g, W, H - g, b)}${s.backdrop.length ? `<g transform="translate(0 ${g})">${paint(s.backdrop)}</g>` : ''}${s.fx === 'fireworks' ? bursts(g) : ''}${route}`
+  const ground = s.things.filter(t => t.at === 'ground').flatMap(each).slice(0, n ? 8 : 12).map((t, i) => ({ ...t, live: .1 + i * .37 }));
+  const rails = under(s)?.what === 'coaster_car' ? [...new Set(spots.map(p => Math.round(p[1])))].map(y => track(y, z, H)).join('') + (me ? track(H - 18, big, H) : '') : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ${H}" style="--z:${n > 4 ? 45 : n ? 60 : 95}px" role="group" aria-label="${esc(label || 'the scene')}">${tints && `<defs>${tints}</defs>`}${Q(0, 0, W, H, a)}${f(g)}${Q(0, g, W, H - g, b)}${more ? more(g, H) : ''}${s.backdrop.length ? `<g transform="translate(0 ${g})">${paint(s.backdrop)}</g>` : ''}${s.fx === 'fireworks' ? bursts(g) : ''}${route}${rails}`
     + (s.fx === 'rain' ? many(34, i => `<g class="fall" style="animation-delay:-${i * 37 % 100 / 100}s">${L(`M${(i * 83 + 20) % W} ${(i * 47) % g + 4}l-4 12`, '#8FBBD8', 4)}</g>`) : s.fx === 'snow' ? many(34, i => `<g class="fall slow" style="animation-delay:-${i * 37 % 100 / 40}s">${E((i * 83 + 20) % W, (i * 47) % g + 4, 4, 4, '#FFFFFF')}</g>`) : '')
     + people.map((q, i) => who(i, ...spots[i], z, q.me, q.text)).join('') + (me ? who(-1, 300, H - 18, big, me, '') : '') + ground.map((q, i) => { const p = i >> 1, d = i % 2 ? 1 : -1; return n ? thing(s, q, 300 + d * (252 - p * 58), H - 10 - p % 2 * 8, 58) : `<g transform="translate(${300 + d * (98 + p * 74)} ${H - 14 - p % 2 * 30}) scale(1.35)">${thing(s, q, 0, 0, 58)}</g>`; }).join('')
     + (FXG[s.fx] ? many(11, i => `<g transform="translate(${30 + (i * 137) % 540} ${26 + (i * 61) % (g - 30)}) scale(${.8 + i % 3 * .25})"><g class="up" style="animation-delay:-${i * .4}s">${FXG[s.fx](i)}</g></g>`) : '') + '</svg>';
@@ -428,14 +461,16 @@ place: one of ${PLACES.join(', ')}. Use nowhere (a blank page) unless the text g
 wall, floor: #rrggbb pastels to recolour the back and the floor (night, sunset), or to build your own place on top of nowhere. Both "" when no place matters: the page then picks a colour that suits the visitor
 backdrop: [] when the place already shows everything. Otherwise your own drawing of what is behind them, as shape lines (below). x runs 0 to 600, the horizon is y 0 and the top is y -165. Leave the middle calm, since the people stand there
 body: one of ${BODIES.join(', ')}. sit = on a chair or on whatever is "under". squat = knees bent, also for skiing and twerking. plank, side_plank, bridge, teaser (a V on the floor), legs_up, downdog, split, lunge, tree, arabesque and kick are for exercise, yoga, pilates, ballet and martial arts
-left, right: what each arm does, each one of ${ARMS.join(', ')}. mouth = eating, drinking or singing. ear = on the phone or screaming. eyes = crying. front = holding something at the chest. knee = hands on knees. down lets exercise poses place the arms themselves
+left, right: what each arm does, each one of ${ARMS.join(', ')}. mouth = eating, drinking or singing. ear = on the phone or screaming. eyes = crying. front = holding something at the chest. pull = pulling out their own hair. knee = hands on knees. down lets exercise poses place the arms themselves
 move: one of ${MOVES.join(', ')}. pulse = repeating an exercise
 travel: one of ${TRAVEL.join(', ')}. zigzag = weaving left and right down a route. forward = going along a road or trail. across = from one side to the other
 air: true if they are off the ground in the sky (falling, flying, parachuting)
 costume: one of ${COSTUMES.join(', ')}. none unless the text says what is worn. dress = any plain dress, gown = wedding or ball gown, animal = animal or mascot costume
 color: costume colour as #rrggbb, soft pastel
 hat: one of ${HATS.join(', ')}
+ready drawings to know: charging_phone = a phone plugged in (charge my phone), homework = goes on top of a table, noodles = any bowl of noodles, coaster_car = under anyone on a roller coaster (the track comes by itself, so no backdrop and no travel), fart = any fart, toothbrush = in a hand at the mouth
 face: one of ${FACES.join(', ')}
+stressed = frustrated, struggling or in a panic. sleepy = asleep, and it adds the zzz by itself: with body lie, put a bed under unless the text says where
 fx: one of ${FX.join(', ')}. confetti = winning or celebrating. fireworks = new year, or when the text says so. A special day is shown by one simple thing: new year = fireworks, birthday = hat party, christmas = hat santa. For an exact hour such as midnight, use a clock on the ground and night colours
 thought: one ready drawing or sketch in a thought bubble over the visitor, for what they feel, miss or imagine, else ""
 cast: 0 to 3 other people, each {"who","side","far","size","body","left","right","move","face","costume","color","hat","things"}. The visitor is never in the cast. The cast is human only. Every animal, even one that plays chess or drives, goes in things: use the ready cat, dog, horse, penguin or bird, or sketch it
@@ -443,7 +478,7 @@ cast: 0 to 3 other people, each {"who","side","far","size","body","left","right"
   the rest works as for the visitor. around = an arm around the person beside them. right is the arm on the right of the picture, so to hug someone on the right the visitor uses right around and the other uses left around. pet = a hand reaching down to stroke an animal on the ground
 things: 0 to 5 kinds of object or animal that belong to the visitor or the place, each kind exactly once, each {"what","at","color","flip","size","count","top"}
   what: a ready drawing: ${THINGS.join(', ')}. For anything else, the name of one of your sketches. Never an emoji
-  at: one of ${AT.join(', ')}. Put it where the text says it is. under = what they sit, stand or ride on. each_hand = one in both hands. along = repeated along the route they travel. in_front = a table, desk, stove or counter that they stand or sit behind, shared with whoever is near. An animal that joins them at the table is in_front too. Use table, not card_table, for anything but cards. Anything held, eaten or carried goes in a hand, never on the ground
+  at: one of ${AT.join(', ')}. Put it where the text says it is. under = what they sit, stand or ride on. behind = coming out of their bottom, such as fart. each_hand = one in both hands. along = repeated along the route they travel. in_front = a table, desk, stove or counter that they stand or sit behind, shared with whoever is near. An animal that joins them at the table is in_front too. Use table, not card_table, for anything but cards. Anything held, eaten or carried goes in a hand, never on the ground
   color: #rrggbb when the text gives a colour or the thing has a typical one (a maltese is white), else ""
   flip: true if the thing is upside down
   size: s, m or l
@@ -466,6 +501,10 @@ Examples of the parts that matter:
 "propose to my crush": body kneel, left down, right wide, face love, fx hearts, thought "", cast [{"who":"crush","side":"right","far":"near","left":"mouth","right":"mouth","face":"shock",...}], things [{"what":"ring","at":"right_hand","size":"m",...}]
 "twerk at midnight on new year's day": place nowhere, wall #B9B4DC, floor #A39DCB, body squat, left knee, right knee, move twerk, fx fireworks, things [{"what":"clock","at":"ground",...}]
 "win a card game while going through a breakup": body sit, left front, right up, face cry, fx confetti, thought broken_heart, cast [], things [{"what":"cards","at":"left_hand",...},{"what":"trophy","at":"right_hand",...},{"what":"card_table","at":"in_front",...}]
+"pull my hair out doing homework": body sit, left pull, right pull, face stressed, things [{"what":"table","at":"in_front","top":"homework",...}]
+"brush my teeth while asleep": body lie, right mouth, face sleepy, things [{"what":"toothbrush","at":"right_hand",...},{"what":"bed","at":"under",...}]
+"eat noodles on a roller coaster": place amusement_park, body sit, left front, right front, face laugh, things [{"what":"coaster_car","at":"under",...},{"what":"noodles","at":"both_hands",...}]
+"charge my phone at an amusement park": place amusement_park, body stand, right wide, things [{"what":"charging_phone","at":"right_hand",...}]
 "lick the mold off my high heel": right mouth, things [{"what":"heel","at":"right_hand","top":"mold",...}]
 "ride a tractor at sunset": place farm, wall #FBD3BC, body sit, travel forward, things [{"what":"tractor","at":"under",...}], sketches [{"name":"tractor","seat":46,"shapes":["r -40 -52 62 30 6 #9FD18F","r -34 -88 5 40 2 #7FB59B","r 14 -70 5 22 2 #7F7A96","e -26 -20 20 20 #7F7A96","e -26 -20 9 9 #F7D774","e 30 -13 13 13 #7F7A96","e 30 -13 6 6 #F7D774"]}]
 
@@ -480,16 +519,20 @@ export const NO = {
 };
 // A ready place keeps its own colours unless the sentence is about the time of day. A simpler AI also may not scribble on it.
 export function settle(scene, core, simple) {
-  if (scene.place === 'nowhere') return scene;
   const light = /night|sunset|sunrise|dusk|dawn|evening|dark/i.test(core);
+  // With no place, the page picks the colour itself, so that everything stands out.
+  if (scene.place === 'nowhere') return light || scene.backdrop.length ? scene : { ...scene, wall: '', floor: '' };
   return { ...scene, wall: light ? scene.wall : '', floor: light ? scene.floor : '', backdrop: simple ? [] : scene.backdrop };
 }
 // The sentence other people see. The AI may only swap a name, never write something new.
 export const publicText = (text, shown) => { const a = tidy(shown).slice(0, MAX + 20); return a && a.replace(/someone/gi, '').split(' ').every(w => !w || text.toLowerCase().includes(w.toLowerCase())) ? a : text; };
-export const words = t => tidy(t).split(' ').filter(Boolean).length;
+// Every character except the spaces.
+export const letters = t => [...tidy(t).replace(/ /g, '')].length;
+// Goes up when the drawings get better, so old deeds are drawn again the next time someone does them.
+export const VERSION = 2;
 // A short first is the real achievement, so only a short one mentions its length.
 export function verdict({ before, again, others }, text = '') {
-  const n = words(text), short = n > 0 && n <= 5 ? `in only ${n} ${n === 1 ? 'word' : 'words'}` : '';
+  const n = letters(text), short = n > 0 && n <= 15 ? `in only ${n} letters` : '';
   if (!before) return again && others ? `you were the first!! ${ppl(others)} copied you` : again ? 'you\'re still the first!! nobody has copied you' : `you're the first!! ${short || 'nobody has ever done this'}`;
   return `${ppl(before)} did this before you. ${before === 1 ? 'now you\'re both doing it' : 'now you\'re all doing it'}`;
 }
