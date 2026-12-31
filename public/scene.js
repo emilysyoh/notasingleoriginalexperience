@@ -35,7 +35,7 @@ const RIG = {
   downdog: { hip: [6, -64], a: -126, legs: [[16, -36, 22, -4], [22, -34, 32, -4]], arms: [[-42, -26, -56, -5], [-36, -22, -48, -4]] },
   kick: { hip: [-6, -36], a: -14, legs: [[-8, -20, -8, -4], [18, -52, 48, -68]], up: 'front' },
 };
-export const AT = ['left_hand', 'right_hand', 'each_hand', 'both_hands', 'under', 'above', 'on_head', 'on_back', 'ground', 'along', 'in_front', 'behind'];
+export const AT = ['left_hand', 'right_hand', 'each_hand', 'both_hands', 'under', 'above', 'on_head', 'on_back', 'ground', 'along', 'in_front', 'behind', 'sky'];
 export const SIDES = ['left', 'right'], FAR = ['touching', 'near', 'far'];
 export const COSTUMES = ['none', ...GARMENTS, 'shirt', 'dress', 'suit', 'trench coat', 'gown', 'swimsuit', 'robe', 'animal'];
 export const HATS = ['none', 'crown', 'cowboy', 'tophat', 'beanie', 'chef', 'helmet', 'party', 'santa', 'graduation', 'veil'];
@@ -84,6 +84,7 @@ export function clean(s = {}) {
     if (['unicycle', 'chair', 'toilet', 'swing', 'slide', 'bus', 'train', 'car', 'shopping_cart'].includes(t.what) && t.at === 'under') o.body = 'sit';
     if (LIB[t.what]?.big || LIB[t.what]?.tall || LIB[t.what]?.hide) t.size = 'm';
     if (t.what === 'shower') t.at = 'above';
+    if (['moon', 'shooting_star'].includes(t.what)) { t.at = 'sky'; t.size = 'm'; }
     if (o.body === 'lie' && o.face !== 'sleepy' && t.what === 'phone' && t.at !== 'above' && /hand/.test(t.at)) { t.at = 'above'; t.count = 1; }
     if (['lego', 'puddle'].includes(t.what) && t.at === 'ground' && t.count === 1) t.at = 'under';
     if (['tent', 'slide', 'swing'].includes(t.what) && t.at === 'in_front') t.at = 'under';
@@ -383,7 +384,7 @@ function solo(look, s) {
   const hand = (k, d) => { const w = s[k.split('_')[0]], [, , x, y] = A[w], eat = w === 'mouth', tuft = w === 'pull' ? `<g transform="translate(${d * x} ${y})">${L(`M${-d * 20} 6Q${-d * 10}-8 0 0M${-d * 22}-2Q${-d * 10}-14 0-2M0-2L${d * 5}-17M${d}-1L${d * 13}-12M0-1L${-d * 3}-16M${d * 2} 0L${d * 15}-3`, dark(hair, .08), 3) + E(0, 0, 5.5, 5.5, skin)}</g>` : ''; return tuft + [...at(k), ...at('each_hand')].map(t => t.what === 'toothbrush' && eat ? `<g transform="translate(${d * 22} -73) scale(${d * 1.15} 1.15)">${LIB.toothbrush.d(t.color ? dark(t.color, .25) : LIB.toothbrush.c)}</g>` + E(-6, -72, 4, 3.5, '#FFFFFF') + E(0, -70, 5, 4, '#FFFFFF') + E(6, -72, 4, 3.5, '#FFFFFF') + E(2, -66, 3, 3, '#FFFFFF') + E(d * 22, -73, 5.5, 5.5, skin) : bunch(s, eat && t.size === 'l' || t.size === 's' ? { ...t, size: 'm' } : t, d * (x + (LIB[t.what]?.grip ? 0 : eat && LIB[t.what] ? 18 : eat ? 14 : 5)), y, 46, true)).join(''); };
   const tr0 = s.body === 'lie';
   const mid = at('both_hands').map(t => bunch(s, t, 0, s.right === 'up' ? -132 : s.right === 'mouth' ? -66 : ride ? -56 : -42, 48, true)).join('');
-  const back = at('on_back').map(t => thing(s, t, 0, -8, 60)).join(''), over = at('above').map(t => t.what === 'parachute' ? thing(s, { ...t, size: 'm' }, 0, 0, 1) : bunch(s, { ...t, size: t.size === 's' ? 'm' : t.size }, tr0 ? -28 : t.what === 'moon' ? 96 : 0, tr0 ? -74 - lift(s) : t.what === 'moon' ? -150 : t.what === 'shower' ? -124 : -132, 72)).join(''), hd = at('on_head').map(t => bunch(s, t, 0, -119, 40, false, true)).join('');
+  const back = at('on_back').map(t => thing(s, t, 0, -8, 60)).join(''), over = at('above').map(t => t.what === 'parachute' ? thing(s, { ...t, size: 'm' }, 0, 0, 1) : bunch(s, { ...t, size: t.size === 's' ? 'm' : t.size }, tr0 ? -28 : 0, tr0 ? -74 - lift(s) : t.what === 'shower' ? -124 : -132, 72)).join(''), hd = at('on_head').map(t => bunch(s, t, 0, -119, 40, false, true)).join('');
   const hips = s.move === 'twerk', low = { squat: 5, sit_floor: 4, kneel: 7 }[s.body] || 0, drop = `<g transform="translate(0 ${low})">`;
   const scalp = hood || m.h === SCARF ? '' : E(0, -81, 31.5, 28, hair), behind = `<g transform="translate(0 -10)">${bk}${scalp}</g>`;
   // What the hands are busy with keeps moving.
@@ -491,7 +492,7 @@ export function draw(raw, me, people = [], { H = 330, label = '' } = {}) {
     : [5, 4, 3, 2, 1, 0].map(i => `<g class="along" style="transform:${spot(i)};--t:${spot(i + 2)}">${way.length ? thing(s, i % 2 && way.length === 1 && !way[0].color ? { ...way[0], color: '#8FB6E8' } : way[i % way.length], 0, 0, 64) : L('M-30 0H10M24 0H34', '#0000000F', 7)}</g>`).join('');
   const ground = s.things.filter(t => t.at === 'ground').flatMap(each).slice(0, n ? 8 : 12).map((t, i) => ({ ...t, size: t.size === 's' ? 'm' : t.size, live: .1 + i * .37 }));
   const rails = under(s)?.what === 'coaster_car' ? [...new Set(spots.map(p => Math.round(p[1])))].map(y => track(y, z, H)).join('') + (me ? track(H - 18, big, H) : '') : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ${H}" style="--z:${n > 4 ? 45 : n ? 60 : 95}px" role="group" aria-label="${esc(label || 'the scene')}">${tints && `<defs>${tints}</defs>`}${Q(0, 0, W, H, a)}${f(g)}${Q(0, g, W, H - g, b)}${more ? more(g, H) : ''}${s.backdrop.length ? `<g transform="translate(0 ${g})">${paint(s.backdrop)}</g>` : ''}${s.fx === 'fireworks' ? bursts(g) : ''}${route}${rails}`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ${H}" style="--z:${n > 4 ? 45 : n ? 60 : 95}px" role="group" aria-label="${esc(label || 'the scene')}">${tints && `<defs>${tints}</defs>`}${Q(0, 0, W, H, a)}${f(g)}${Q(0, g, W, H - g, b)}${more ? more(g, H) : ''}${s.backdrop.length ? `<g transform="translate(0 ${g})">${paint(s.backdrop)}</g>` : ''}${s.fx === 'fireworks' ? bursts(g) : ''}${s.things.filter(t => t.at === 'sky').map((t, i) => thing(s, { ...t, live: 1 }, 480 - i * 330, 96, 72)).join('')}${route}${rails}`
     + (s.fx === 'rain' ? many(34, i => `<g class="fall" style="animation-delay:-${i * 37 % 100 / 100}s">${L(`M${(i * 83 + 20) % W} ${(i * 47) % g + 4}l-4 12`, '#8FBBD8', 4)}</g>`) : s.fx === 'snow' ? many(34, i => `<g class="fall slow" style="animation-delay:-${i * 37 % 100 / 40}s">${E((i * 83 + 20) % W, (i * 47) % g + 4, 4, 4, '#FFFFFF')}</g>`) : '')
     + people.map((q, i) => who(i, ...spots[i], z, q.me, q.text)).join('') + (me ? who(-1, 300, H - 18, big, me, '') : '') + ground.map((q, i) => { const p = i >> 1, d = i % 2 ? 1 : -1, far = LIB[q.what]?.big ? 74 : 0; return n ? thing(s, q, 300 + d * (252 - p * 58), H - 10 - p % 2 * 8, 58) : `<g transform="translate(${300 + d * (102 + far + p * 74)} ${H - 14 - p % 2 * 30}) scale(${LIB[q.what]?.big ? .8 : LIB[q.what]?.tall ? .95 : 1.45})">${thing(s, q, 0, 0, 66)}</g>`; }).join('')
     + (FXG[s.fx] ? many(11, i => `<g transform="translate(${30 + (i * 137) % 540} ${26 + (i * 61) % (g - 30)}) scale(${.8 + i % 3 * .25})"><g class="up" style="animation-delay:-${i * .4}s">${FXG[s.fx](i)}</g></g>`) : '') + '</svg>';
@@ -541,7 +542,7 @@ cast: 0 to 3 other people, each {"who","side","far","size","body","left","right"
   the rest works as for the visitor. around = an arm around the person beside them. right is the arm on the right of the picture, so to hug someone on the right the visitor uses right around and the other uses left around. pet = a hand reaching down to stroke an animal on the ground
 things: 0 to 5 kinds of object or animal that belong to the visitor or the place, each kind exactly once, each {"what","at","color","flip","size","count","top"}
   what: a ready drawing: ${THINGS.join(', ')}. For anything else, the name of one of your sketches. Never an emoji
-  at: one of ${AT.join(', ')}. Put it where the text says it is. under = what they sit, stand or ride on. behind = coming out of their bottom, such as fart. each_hand = one in both hands. along = repeated along the route they travel. in_front = a table, desk, stove or counter that they stand or sit behind, shared with whoever is near. An animal that joins them at the table is in_front too. Use table, not card_table, for anything but cards. Tall things (door, glass_door, mirror, fridge, tree, washing_machine, snowman, tv, monster) are in_front too: they stand beside the visitor, so use right wide to touch them. bus, train, car, shopping_cart, swing, slide, tent and puddle are under anyone who is in or on them (and on the ground, behind the visitor, when someone misses or waits for one). lego is under when stepped on. tree is under when climbed. sink = washing dishes or hands, in_front. onion = being cut, on top of a table. shower = always with place bathroom. Anything held, eaten or carried goes in a hand, never on the ground. Never leave out the one object the sentence is about
+  at: one of ${AT.join(', ')}. Put it where the text says it is. under = what they sit, stand or ride on. sky = one for everyone, high up, such as the moon. behind = coming out of their bottom, such as fart. each_hand = one in both hands. along = repeated along the route they travel. in_front = a table, desk, stove or counter that they stand or sit behind, shared with whoever is near. An animal that joins them at the table is in_front too. Use table, not card_table, for anything but cards. Tall things (door, glass_door, mirror, fridge, tree, washing_machine, snowman, tv, monster) are in_front too: they stand beside the visitor, so use right wide to touch them. bus, train, car, shopping_cart, swing, slide, tent and puddle are under anyone who is in or on them (and on the ground, behind the visitor, when someone misses or waits for one). lego is under when stepped on. tree is under when climbed. sink = washing dishes or hands, in_front. onion = being cut, on top of a table. shower = always with place bathroom. Anything held, eaten or carried goes in a hand, never on the ground. Never leave out the one object the sentence is about
   color: #rrggbb when the text gives a colour or the thing has a typical one (a maltese is white), else ""
   flip: true if the thing is upside down
   size: s, m or l
@@ -570,7 +571,7 @@ Examples of the parts that matter:
 "charge my phone at an amusement park": place amusement_park, body stand, right wide, things [{"what":"charging_phone","at":"right_hand",...}]
 "drop my phone on my face in bed": place bedroom, body lie, face shock, things [{"what":"bed","at":"under",...},{"what":"phone","at":"above","size":"l",...}]
 "laugh at a funeral": place church, face laugh, things [{"what":"coffin","at":"ground",...}]
-"take a photo of the moon": place nowhere, wall #B9B4DC, floor #A39DCB, things [{"what":"camera","at":"both_hands",...},{"what":"moon","at":"above",...}]
+"take a photo of the moon": place nowhere, wall #B9B4DC, floor #A39DCB, things [{"what":"camera","at":"both_hands",...},{"what":"moon","at":"sky",...}]
 "lick the mold off my high heel": right mouth, things [{"what":"heel","at":"right_hand","top":"mold",...}]
 "ride a tractor at sunset": place farm, wall #FBD3BC, body sit, travel forward, things [{"what":"tractor","at":"under",...}], sketches [{"name":"tractor","seat":46,"shapes":["r -40 -52 62 30 6 #9FD18F","r -34 -88 5 40 2 #7FB59B","r 14 -70 5 22 2 #7F7A96","e -26 -20 20 20 #7F7A96","e -26 -20 9 9 #F7D774","e 30 -13 13 13 #7F7A96","e 30 -13 6 6 #F7D774"]}]
 
@@ -585,7 +586,7 @@ export const NO = {
 };
 // A ready place keeps its own colours unless the sentence is about the time of day. A simpler AI also may not scribble on it.
 export function settle(scene, core, simple) {
-  const light = /night|sunset|sunrise|dusk|dawn|evening|dark/i.test(core);
+  const light = /night|sunset|sunrise|dusk|dawn|evening|dark|\bmoon|\bstars?\b/i.test(core);
   // With no place, the page picks the colour itself, so that everything stands out.
   if (scene.place === 'nowhere') return light || scene.backdrop.length ? scene : { ...scene, wall: '', floor: '' };
   return { ...scene, wall: light ? scene.wall : '', floor: light ? scene.floor : '', backdrop: simple ? [] : scene.backdrop };
@@ -595,7 +596,7 @@ export const publicText = (text, shown) => { const a = tidy(shown).slice(0, MAX 
 // Every character except the spaces.
 export const letters = t => [...tidy(t).replace(/ /g, '')].length;
 // Goes up when the drawings get better, so old deeds are drawn again the next time someone does them.
-export const VERSION = 3;
+export const VERSION = 4;
 // A short first is the real achievement, so only a short one mentions its length.
 export function verdict({ before, again, others }, text = '') {
   const n = letters(text), short = n > 0 && n <= 15 ? `in only ${n} letters` : '';
