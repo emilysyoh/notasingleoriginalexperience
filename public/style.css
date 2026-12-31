@@ -1,0 +1,42 @@
+/* On purpose: browser defaults, one picture. */
+:root{color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{position:relative;background:#fff;color:#000;font:17px/1.45 Arial,Helvetica,sans-serif;max-width:680px;margin:0 auto;padding:20px 16px 60px;overflow-x:clip}
+h1{font-size:28px;margin:0 0 8px}h2{font-size:19px;margin:34px 0 8px}p{margin:8px 0}
+textarea{font:20px/1.35 Arial,Helvetica,sans-serif;width:100%;margin-bottom:6px;padding:6px}
+button{font-size:17px;padding:6px 14px}a{color:#00e}
+.small,#left{font-size:14px}#msg{color:#c00;min-height:0}
+#stage{position:relative;touch-action:manipulation}#stage>svg{display:block;width:100%}
+.who{cursor:pointer;outline:0}.who:focus-visible{outline:3px solid #00e}
+#say{position:absolute;background:#fff;border:1px solid #000;padding:5px 9px;font-size:15px;max-width:240px;overflow-wrap:anywhere;transform:translate(-50%,-100%);pointer-events:none;z-index:2}
+#line{font-size:19px}
+#name{margin:0 0 18px}
+#maker>svg{position:sticky;top:8px}
+#maker{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 14px;align-items:start}
+#maker>svg{width:110px}
+fieldset{border:0;margin:0 0 6px;padding:0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+fieldset button{width:42px;height:42px;padding:0;border:1px solid #999;background:#fff;cursor:pointer}
+fieldset button.o{width:58px;height:86px}
+fieldset button.c{width:32px;height:32px;border-radius:50%;margin:3px}
+fieldset button[aria-pressed=true]{outline:3px solid #000;outline-offset:1px}
+legend{font-size:14px;padding:0;float:left;width:100%}
+#random{margin-bottom:8px}
+fieldset svg{display:block;width:100%;height:100%}
+#list,#short{padding-left:22px;line-height:1.8}
+.sw{animation:sw .8s ease-in-out infinite}@keyframes sw{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-4px)}}
+.dg{animation:dg 1.4s steps(1) infinite}@keyframes dg{0%{transform:translateX(5px) rotate(4deg)}25%{transform:translate(8px,3px) rotate(8deg)}50%{transform:scaleX(-1) translateX(5px) rotate(4deg)}75%{transform:scaleX(-1) translate(8px,3px) rotate(8deg)}}
+.sb{animation:sb .4s ease-in-out infinite}@keyframes sb{50%{transform:translateY(2px)}}
+.jp{animation:jp .7s ease-in-out infinite}@keyframes jp{50%{transform:translateY(-20px)}}
+.wk{animation:sw 1s ease-in-out infinite}.rn{animation:sb .22s ease-in-out infinite}
+.sp{animation:sp .9s linear infinite}@keyframes sp{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
+.st{animation:st .5s ease-in-out infinite}.s2{animation-delay:-.25s}@keyframes st{50%{transform:translateY(-6px)}}
+.tw{animation:tw .26s ease-in-out infinite}@keyframes tw{0%,100%{transform:translate(-3px,-2px) rotate(-5deg)}50%{transform:translate(3px,4px) rotate(5deg)}}
+.air{animation:air 3s ease-in-out infinite}@keyframes air{0%,100%{transform:translateX(-9px) rotate(-4deg)}50%{transform:translate(9px,8px) rotate(4deg)}}
+.tz{animation:tz 2.4s ease-in-out infinite}@keyframes tz{0%,100%{transform:translateX(calc(-1*var(--z))) rotate(9deg)}50%{transform:translateX(var(--z)) rotate(-9deg)}}
+.ta{animation:ta 5s ease-in-out infinite}@keyframes ta{0%,100%{transform:translateX(calc(-2*var(--z)))}50%{transform:translateX(calc(2*var(--z)))}}
+.along{animation:along 2.4s linear infinite}@keyframes along{to{transform:var(--t)}}
+.lg{animation:lg 1.1s ease-in-out infinite}@keyframes lg{50%{transform:rotate(-9deg)}}
+.lol{animation:lol .3s ease-in-out infinite}@keyframes lol{50%{transform:translateY(3px)}}
+.fall{animation:fall .9s linear infinite}.slow{animation-duration:3s}@keyframes fall{from{transform:translateY(-14px)}to{transform:translateY(22px)}}
+.up{animation:up 2.6s ease-in-out infinite}@keyframes up{50%{transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>not a single original experience</title>
+<meta name="claude:search" content="Not a single original experience is a small silly website where you make a little person, finish the sentence 'be the first person to', and watch them do it together with everyone who did the same thing before. Plain white page with default buttons and blue links around one pastel cartoon scene. You can click anyone in the crowd to read what they wrote.">
+<meta name="description" content="finish the sentence. see who else did it.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p class="small" id="name">not a single original experience</p>
+<h1><label for="deed">be the first person to</label></h1>
+<form id="form"><textarea id="deed" rows="2" maxlength="140" enterkeyhint="go" placeholder="dougie in a pink dress in front of the eiffel tower"></textarea><br><button id="go">do it</button> <span id="left"></span></form>
+<p id="msg" role="status"></p>
+<div id="stage"></div>
+<div id="say" hidden></div>
+<p id="line" aria-live="polite">type an experience and press do it! other people can read this</p>
+<p id="more" hidden><button id="card">save picture</button> <a href="#" id="copy">copy</a></p>
+<h2>you</h2>
+<div id="maker"></div>
+<div id="shortest" hidden><h2>shortest firsts</h2><p>things only one person has done, in the fewest words</p><ol id="short"></ol></div>
+<h2>things people have done</h2>
+<p id="note"></p>
+<ul id="list"></ul>
+<p class="small">"first" means first on this website.<br>the "reason" for your actions is not counted as a variation.</p>
+<script type="module" src="app.js"></script>
+</body>
+</html>
