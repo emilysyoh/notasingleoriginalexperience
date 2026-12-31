@@ -74,6 +74,10 @@ export function clean(s = {}) {
     if (t.at === 'both_hands') { if (!['up', 'mouth'].includes(o.right)) o.right = 'front'; o.left = o.right; }
   }
   if (o.body === 'sit' && !things.some(t => t.at === 'under')) things.push({ what: 'chair', at: 'under', color: '', flip: false, size: 'm', count: 1, top: '' });
+  // An animal that ended up in the cast is still an animal.
+  const BEASTS = [['bird', /pigeon|bird|duck|chicken|hen|parrot|crow|seagull|goose|owl/], ['cat', /cat|kitten/], ['dog', /dog|puppy/], ['horse', /horse|pony/], ['penguin', /penguin/]];
+  const beast = q => { const w = tidy(q?.who).toLowerCase(); return sketches.find(k => k.name === w)?.name || BEASTS.find(([, re]) => new RegExp(`\\b(${re.source})s?\\b`).test(w))?.[0]; };
+  if (Array.isArray(s.cast)) s = { ...s, cast: s.cast.filter(q => { const b = beast(q); if (b && !things.some(t => t.what === b)) things.push({ what: b, at: 'ground', color: '', flip: false, size: 'm', count: 1, top: '' }); return !b; }) };
   // The other people in the story. Each has a pose of their own.
   o.cast = (Array.isArray(s.cast) ? s.cast : []).slice(0, 3).map(q => {
     const k = clean({ ...q, sketches, cast: [] });
@@ -223,6 +227,7 @@ const LIB = {
   books: { h: 44, c: '#A9CFE0', d: c => Q(-26, -12, 52, 12, c, 3) + Q(-22, -24, 46, 12, '#F9C6BD', 3) + Q(-25, -36, 44, 12, '#FBE3A6', 3) + Q(12, -9, 14, 6, '#FFFFFF') + Q(12, -21, 12, 6, '#FFFFFF') + Q(8, -33, 11, 6, '#FFFFFF') },
   horse: { h: 84, seat: 48, c: '#D9A87C', d: c => L('M-24-22V-4M-13-22V-4M14-22V-4M25-22V-4', c, 9) + L('M-24-4v1M-13-4v1M14-4v1M25-4v1', '#8C5E48', 9) + E(0, -34, 36, 17, c) + L('M-33-40Q-50-36-46-14', '#8C5E48', 8) + F('M20-42Q26-74 40-82L52-74Q46-50 34-28Z', c) + E(51, -73, 14, 9, c) + F('M36-80l2-12 8 9z', c) + L('M24-48Q26-70 37-83', '#8C5E48', 7) + E(49, -77, 2.2, 2.2, K) + E(60, -72, 1.3, 1.3, K) + Q(-15, -53, 28, 8, '#EC9C97', 4) },
   bicycle: { h: 60, seat: 46, c: '#EC7F79', d: c => [-30, 30].map(x => `<circle cx="${x}" cy="-18" r="16" fill="none" stroke="#5E5A78" stroke-width="4"/>`).join('') + L('M-30-18L-8-40H20L0-18H-30M0-18L-10-44M20-40L30-18M20-40L18-54H28', c, 4) + L('M-17-45H-3', '#5E5A78', 5) },
+  bird: { h: 40, c: '#B8B4C8', d: c => F('M-14-20L-34-14L-14-10Z', dark(c)) + L('M-3-6V0M5-6V0', '#F5B45A', 2.5) + E(0, -16, 17, 12, c) + E(12, -29, 9, 9, c) + E(-3, -17, 10, 7, dark(c, .1)) + F('M20-31L29-27L20-25Z', '#F5B45A') + E(14, -31, 1.8, 1.8, K) },
   penguin: { h: 46, c: '#5E5A78', d: c => E(0, -22, 16, 22, c) + E(0, -17, 11, 16, '#FFFFFF') + E(-6, -32, 6, 6, '#FFFFFF') + E(6, -32, 6, 6, '#FFFFFF') + E(-5, -32, 2, 2, K) + E(5, -32, 2, 2, K) + F('M-4-28h8l-4 5z', '#F5B45A') + E(-7, -1, 6, 3, '#F5B45A') + E(7, -1, 6, 3, '#F5B45A') + E(-16, -20, 4, 11, c) + E(16, -20, 4, 11, c) },
   cards: { h: 30, c: '#EC7F79', d: c => [-32, -11, 11, 32].map((a, i) => `<g transform="rotate(${a} 0 0)">${Q(-9.5, -33, 19, 28, '#E9DDD0', 3) + Q(-8.5, -32, 17, 26, '#FFFFFF', 2.5) + (i % 2 ? heart(0, -19, .75, c) : F('M0-26L5-19L0-12L-5-19Z', '#5E5A78'))}</g>`).join('') },
   card_table: { h: 34, seat: 34, c: '#8CC0A0', d: c => L('M-54-24V2M54-24V2', '#C9A88F', 8) + E(0, -28, 76, 13, '#C9A88F') + E(0, -31, 72, 11, c) + [[-34, -33, -12], [-6, -29, 8], [16, -34, -6]].map(([x, y, a], i) => `<g transform="translate(${x} ${y}) rotate(${a})">${Q(-9, -5, 18, 9, '#FFFFFF', 2) + (i % 2 ? E(0, -.5, 2.5, 2, '#5E5A78') : heart(0, -.5, .35))}</g>`).join('') + E(44, -31, 8, 3.5, '#EC9C97') + E(44, -34, 8, 3.5, '#F7D774') + E(44, -37, 8, 3.5, '#A9CFE0') },
@@ -410,7 +415,7 @@ plan: first, one short line listing each thing in the text and what will show it
 ok: true, or false if it must be refused
 why: "" when ok, otherwise one of "sexual","violence","hate","self_harm","private","nonsense"
 shown: the visitor's own sentence exactly as typed, for others to read. Only change it when it names someone who isn't famous: put "someone" in place of that name
-core: the deed after applying the rules, as a plain English verb phrase, lowercase, base form, no "I". Famous people keep their name, anyone else becomes "someone" or their role. Use the plainest common words, in the order: action, object, with whom, while feeling, wearing, place, weather, time. Keep every detail that counts. Examples: "dougie in a pink dress in front of the eiffel tower", "cry in the bathroom at work", "win a card game while heartbroken"
+core: the deed after applying the rules, as a plain English verb phrase, lowercase, base form, no "I". Famous people keep their name, anyone else becomes "someone" or their role. Never add a feeling, place or detail that the text does not state: "hug my ex" is not "hug my ex while in love in a park". Use the plainest common words, in the order: action, object, with whom, while feeling, wearing, place, weather, time. Keep every detail that counts. Examples: "dougie in a pink dress in front of the eiffel tower", "cry in the bathroom at work", "win a card game while heartbroken"
 place: one of ${PLACES.join(', ')}. Use nowhere (a blank page) unless the text gives or clearly implies a place
 wall, floor: #rrggbb pastels to recolour the back and the floor (night, sunset), or to build your own place on top of nowhere. Both "" when no place matters: the page then picks a colour that suits the visitor
 backdrop: [] when the place already shows everything. Otherwise your own drawing of what is behind them, as shape lines (below). x runs 0 to 600, the horizon is y 0 and the top is y -165. Leave the middle calm, since the people stand there
@@ -425,7 +430,7 @@ hat: one of ${HATS.join(', ')}
 face: one of ${FACES.join(', ')}
 fx: one of ${FX.join(', ')}. confetti = winning or celebrating
 thought: one ready drawing or sketch in a thought bubble over the visitor, for what they feel, miss or imagine, else ""
-cast: 0 to 3 other people, each {"who","side","far","size","body","left","right","move","face","costume","color","hat","things"}. The visitor is never in the cast. Animals go in things, not here
+cast: 0 to 3 other people, each {"who","side","far","size","body","left","right","move","face","costume","color","hat","things"}. The visitor is never in the cast. The cast is human only. Every animal, even one that plays chess or drives, goes in things: use the ready cat, dog, horse, penguin or bird, or sketch it
   who: their role, such as "ex" or "opponent". side: left or right of the visitor. far: touching (hugging, holding hands), near, or far (leaving, watching). size: s for a child, else m
   the rest works as for the visitor. around = an arm around the person beside them. right is the arm on the right of the picture, so to hug someone on the right the visitor uses right around and the other uses left around. pet = a hand reaching down to stroke an animal on the ground
 things: 0 to 5 kinds of object or animal that belong to the visitor or the place, each kind exactly once, each {"what","at","color","flip","size","count","top"}
@@ -462,6 +467,12 @@ export const NO = {
   private: 'we can\'t do this one because it has someone\'s phone number or address in it', nonsense: 'there\'s nothing to do in that. start with a verb',
   self_harm: 'we can\'t do this one because it\'s about hurting yourself. if any part of it is real, please talk to someone you trust or a crisis line near you: findahelpline.com',
 };
+// A ready place keeps its own colours unless the sentence is about the time of day. A simpler AI also may not scribble on it.
+export function settle(scene, core, simple) {
+  if (scene.place === 'nowhere') return scene;
+  const light = /night|sunset|sunrise|dusk|dawn|evening|dark/i.test(core);
+  return { ...scene, wall: light ? scene.wall : '', floor: light ? scene.floor : '', backdrop: simple ? [] : scene.backdrop };
+}
 // The sentence other people see. The AI may only swap a name, never write something new.
 export const publicText = (text, shown) => { const a = tidy(shown).slice(0, MAX + 20); return a && a.replace(/someone/gi, '').split(' ').every(w => !w || text.toLowerCase().includes(w.toLowerCase())) ? a : text; };
 export const words = t => tidy(t).split(' ').filter(Boolean).length;

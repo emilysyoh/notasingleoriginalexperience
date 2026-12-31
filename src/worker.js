@@ -1,4 +1,4 @@
-import { PROMPT, RULES, NO, publicText, MAX, BODIES, ARMS, MOVES, TRAVEL, AT, SIDES, FAR, PLACES, COSTUMES, HATS, FACES, FX, clean, cleanCore, cleanMe, tidy, words } from '../public/scene.js';
+import { PROMPT, RULES, NO, publicText, settle, MAX, BODIES, ARMS, MOVES, TRAVEL, AT, SIDES, FAR, PLACES, COSTUMES, HATS, FACES, FX, clean, cleanCore, cleanMe, tidy, words } from '../public/scene.js';
 const LLM = '@cf/meta/llama-3.3-70b-instruct-fp8-fast', EMBED = '@cf/baai/bge-small-en-v1.5';
 const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers });
 class Oops extends Error { constructor(msg, status) { super(msg); this.status = status; } }
@@ -9,7 +9,19 @@ const things = { type: 'array', items: obj({ what: any, at: str(AT), color: any,
 const pose = { body: str(BODIES), left: str(ARMS), right: str(ARMS), move: str(MOVES), costume: str(COSTUMES), color: any, hat: str(HATS), face: str(FACES), things };
 const SCHEMA = obj({ plan: any, ok: bool, why: any, shown: any, core: any, place: str(PLACES), wall: any, floor: any, backdrop: lines, ...pose, travel: str(TRAVEL), air: bool, fx: str(FX), thought: any, cast: { type: 'array', items: obj({ who: any, side: str(SIDES), far: str(FAR), size: str(['s', 'm', 'l']), ...pose }) }, sketches: { type: 'array', items: obj({ name: any, seat: { type: 'integer' }, shapes: lines }) } });
 
+// Claude when the site has an ANTHROPIC_API_KEY secret, otherwise Cloudflare's own free model.
+const strict = x => Array.isArray(x) ? x.map(strict) : x && typeof x === 'object' ? { ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, strict(v)])), ...(x.type === 'object' ? { additionalProperties: false } : {}) } : x;
 async function ask(env, system, user, schema, max_tokens) {
+  if (env.ANTHROPIC_API_KEY) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21' },
+      body: JSON.stringify({ model: env.CLAUDE_MODEL || 'claude-haiku-5-5', max_tokens: 8000, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: user }], output_config: { format: { type: 'json_schema', schema: strict(schema) } } }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(`Claude ${res.status}: ${data?.error?.message}`);
+    if (data.stop_reason !== 'end_turn') throw new Error(`Claude stopped: ${data.stop_reason}`);
+    return JSON.parse(data.content.filter(b => b.type === 'text').at(-1).text);
+  }
   const out = (await env.AI.run(LLM, { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], response_format: { type: 'json_schema', json_schema: schema }, max_tokens, temperature: 0 })).response;
   return typeof out === 'string' ? JSON.parse(out) : out;
 }
@@ -37,7 +49,7 @@ async function play(req, env) {
   try {
     s = await ask(env, PROMPT, text, SCHEMA, 3000);
     if (s.ok !== true) throw new Oops(NO[s.why] || NO.nonsense, 422);
-    scene = clean(s); core = cleanCore(s.core);
+    core = cleanCore(s.core); scene = settle(clean(s), core, !env.ANTHROPIC_API_KEY);
     if (core.length < 3) throw new Oops(NO.nonsense, 422);
     id = (await env.DB.prepare('SELECT id FROM deeds WHERE core = ?').bind(core).first())?.id;
     if (!id) {

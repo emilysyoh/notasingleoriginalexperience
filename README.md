@@ -29,3 +29,7 @@ One deed, or one person's sentence:
 ## What counts as the same deed
 
 The rules are the `RULES` text in `public/scene.js`. The AI uses them to shorten a sentence, to match it and to draw it. In short: the reason never counts, everything else does, and a place counts by what it is to the person.
+
+## Which AI reads the sentences
+
+Without a key it is Cloudflare's free model. To use Claude, add a secret named `ANTHROPIC_API_KEY` to the Worker in the Cloudflare dashboard (Settings > Variables and Secrets). Never put the key in this repository. `CLAUDE_MODEL` can name another Claude model.

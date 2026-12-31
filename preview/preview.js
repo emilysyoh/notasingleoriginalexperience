@@ -1,5 +1,5 @@
 // Stand-in for the server, used only by the Claude preview: Claude reads the deed, and deeds live in this browser.
-import { PROMPT, NO, clean, cleanCore, randomMe, words } from './scene.js';
+import { PROMPT, NO, settle, clean, cleanCore, randomMe, words } from './scene.js';
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const D = (core, n, scene, texts) => ({ core, scene, people: Array.from({ length: n }, (_, i) => ({ me: randomMe(rnd), text: texts[i % texts.length] })) });
 const SEED = [
@@ -25,7 +25,7 @@ window.previewApi = {
       s = await sample.json(`${PROMPT}\nAlso add the key "same": the number of the deed below that is the same deed under the rules, or -1. Compare it with your core.\n${l.map((d, i) => `${i}: ${d.core}`).join('\n')}\n\nVisitor text: ${JSON.stringify(text)}\nAnswer with the JSON only.`, { cache: false });
     } catch (err) { throw new Error(err?.code === 'rate_limited' ? 'slow down. try again in a minute' : err?.code === 'not_granted' ? 'allow the page to ask claude, then press do it again' : 'that didn\'t work. try again'); }
     if (s?.ok !== true) throw new Error(NO[s?.why] || NO.nonsense);
-    const i = Number.isInteger(s.same) && l[s.same] ? s.same : -1, scene = clean(s); let people = [], again = false, core = cleanCore(s.core);
+    const i = Number.isInteger(s.same) && l[s.same] ? s.same : -1, scene = settle(clean(s), cleanCore(s.core)); let people = [], again = false, core = cleanCore(s.core);
     if (i < 0) mine.push({ core, scene, people: [], words: words(text) });
     else { people = l[i].people; core = l[i].core; again = i >= SEED.length || joined.has(i); if (i < SEED.length && !again) { joined.add(i); mine.push({ seed: i }); } }
     try { localStorage.setItem('deeds7', JSON.stringify(mine.slice(-60))); } catch {}

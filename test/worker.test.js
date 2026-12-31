@@ -1,7 +1,7 @@
 // Runs the real server code against real SQLite, with the AI and vector search faked.
 import { test } from 'node:test'; import assert from 'node:assert'; import { readFileSync } from 'node:fs'; import { DatabaseSync } from 'node:sqlite';
 import worker from '../src/worker.js';
-import { OUTFITS, publicText, EXTRA, verdict, clean, draw, randomMe, HAIR, BODIES, ARMS, MOVES, TRAVEL, THINGS, AT, PLACES, COSTUMES, HATS, FACES, FX } from '../public/scene.js';
+import { OUTFITS, publicText, settle, EXTRA, verdict, clean, draw, randomMe, HAIR, BODIES, ARMS, MOVES, TRAVEL, THINGS, AT, PLACES, COSTUMES, HATS, FACES, FX } from '../public/scene.js';
 const uid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 function world() {
   const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
@@ -66,4 +66,14 @@ test('scenes are safe and complete', () => {
   HAIR.forEach((_, h) => assert.doesNotMatch(draw({}, { h, o: h % 5, f: h % EXTRA.length }), /undefined|NaN/));
   OUTFITS.forEach((_, o) => BODIES.forEach(body => assert.doesNotMatch(draw({ body }, { o, f: o }), /undefined|NaN/)));
   assert.equal((draw({ things: [{ what: 'cat', at: 'ground', count: 5 }] }, {}).match(/M-15-30L-13-46/g) || []).length, 5);
+});
+test('animals are never people, and ready places keep their colours', () => {
+  const s = clean({ cast: [{ who: 'pigeon' }, { who: 'my cat' }, { who: 'mom' }] }); assert.deepEqual(s.cast.map(c => c.who), ['mom']); assert.deepEqual(s.things.map(t => t.what), ['bird', 'cat']);
+  assert.equal(settle(clean({ place: 'park', wall: '#C9E4CA' }), 'hug an ex').wall, ''); assert.equal(settle(clean({ place: 'park', wall: '#C9E4CA' }), 'hug an ex at sunset').wall, '#C9E4CA');
+});
+test('uses Claude when there is a key', async () => {
+  const w = world(), real = globalThis.fetch; let sent; w.env.ANTHROPIC_API_KEY = 'test';
+  globalThis.fetch = async (u, o) => { sent = { u, h: o.headers, b: JSON.parse(o.body) }; return Response.json({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify({ ok: true, core: 'hug a cactus' }) }] }); };
+  try { assert.equal((await w.play('hug a cactus')).core, 'hug a cactus'); } finally { globalThis.fetch = real; }
+  assert.equal(sent.u, 'https://api.anthropic.com/v1/messages'); assert.equal(sent.b.model, 'claude-haiku-5-5'); assert.equal(sent.b.output_config.format.schema.properties.things.items.additionalProperties, false);
 });
