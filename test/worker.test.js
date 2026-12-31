@@ -75,10 +75,8 @@ test('school and office are the same place, an airport is not', () => {
   for (const c of ['cry in the school bathroom', 'cry in my office bathroom']) assert.equal(cleanCore(c), 'cry in the bathroom at work');
   assert.equal(cleanCore('cry in the bathroom at school'), 'cry in the bathroom at work'); assert.equal(cleanCore('cry in an airport bathroom'), 'cry in an airport bathroom');
 });
-test('a special day is spelled out, only in the words of the deed', () => {
-  const s = clean({ banner: "New Year's Day<b>", fx: 'fireworks', things: [{ what: 'clock' }] }); assert.equal(s.banner, "new year's dayb");
-  assert.equal(settle(clean({ banner: 'buy my crypto' }), 'dance').banner, ''); assert.match(draw(settle(clean({ banner: "new year's day" }), "twerk on new year's day"), {}), /<text/);
-  assert.equal(cleanCore('hug ex while loving in a park'), 'hug ex in a park');
+test('new year has fireworks, and the wording stays plain', () => {
+  assert.match(draw(clean({ fx: 'fireworks' }), {}), /boom/); assert.equal(cleanCore('hug ex while loving in a park'), 'hug ex in a park');
 });
 test('uses Claude when there is a key', async () => {
   const w = world(), real = globalThis.fetch; let sent; w.env.ANTHROPIC_API_KEY = 'test';

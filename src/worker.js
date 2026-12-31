@@ -7,7 +7,7 @@ const str = list => ({ type: 'string', enum: list }), any = { type: 'string' }, 
 const lines = { type: 'array', items: any };
 const things = { type: 'array', items: obj({ what: any, at: str(AT), color: any, flip: bool, size: str(['s', 'm', 'l']), count: { type: 'integer' }, top: any }) };
 const pose = { body: str(BODIES), left: str(ARMS), right: str(ARMS), move: str(MOVES), costume: str(COSTUMES), color: any, hat: str(HATS), face: str(FACES), things };
-const SCHEMA = obj({ plan: any, ok: bool, why: any, shown: any, core: any, place: str(PLACES), wall: any, floor: any, backdrop: lines, ...pose, travel: str(TRAVEL), air: bool, fx: str(FX), thought: any, banner: any, cast: { type: 'array', items: obj({ who: any, side: str(SIDES), far: str(FAR), size: str(['s', 'm', 'l']), ...pose }) }, sketches: { type: 'array', items: obj({ name: any, seat: { type: 'integer' }, shapes: lines }) } });
+const SCHEMA = obj({ plan: any, ok: bool, why: any, shown: any, core: any, place: str(PLACES), wall: any, floor: any, backdrop: lines, ...pose, travel: str(TRAVEL), air: bool, fx: str(FX), thought: any, cast: { type: 'array', items: obj({ who: any, side: str(SIDES), far: str(FAR), size: str(['s', 'm', 'l']), ...pose }) }, sketches: { type: 'array', items: obj({ name: any, seat: { type: 'integer' }, shapes: lines }) } });
 
 // Claude when the site has an ANTHROPIC_API_KEY secret, otherwise Cloudflare's own free model.
 const strict = x => Array.isArray(x) ? x.map(strict) : x && typeof x === 'object' ? { ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, strict(v)])), ...(x.type === 'object' ? { additionalProperties: false } : {}) } : x;
