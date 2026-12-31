@@ -39,4 +39,5 @@ fieldset svg{display:block;width:100%;height:100%}
 .lol{animation:lol .3s ease-in-out infinite}@keyframes lol{50%{transform:translateY(3px)}}
 .fall{animation:fall .9s linear infinite}.slow{animation-duration:3s}@keyframes fall{from{transform:translateY(-14px)}to{transform:translateY(22px)}}
 .up{animation:up 2.6s ease-in-out infinite}@keyframes up{50%{transform:translateY(-14px)}}
+.boom{animation:boom 2.7s ease-out infinite}@keyframes boom{0%{transform:scale(.2);opacity:0}25%,70%{transform:none;opacity:1}100%{transform:scale(1.1);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}

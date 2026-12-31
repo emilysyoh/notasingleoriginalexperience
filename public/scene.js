@@ -40,7 +40,7 @@ export const SIDES = ['left', 'right'], FAR = ['touching', 'near', 'far'];
 export const COSTUMES = ['none', ...GARMENTS, 'shirt', 'dress', 'suit', 'trench coat', 'gown', 'swimsuit', 'robe', 'animal'];
 export const HATS = ['none', 'crown', 'cowboy', 'tophat', 'beanie', 'chef', 'helmet', 'party', 'santa', 'graduation', 'veil'];
 export const FACES = ['happy', 'cry', 'angry', 'shock', 'sleepy', 'cool', 'love', 'laugh', 'tongue', 'dizzy'];
-export const FX = ['none', 'rain', 'snow', 'hearts', 'confetti', 'fire', 'music', 'sparkles', 'bubbles', 'money'];
+export const FX = ['none', 'rain', 'snow', 'hearts', 'confetti', 'fire', 'music', 'sparkles', 'bubbles', 'money', 'fireworks'];
 
 const EMOJI = /^[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f]{1,12}$/u;
 const pick = (v, list, d) => list.includes(v) ? v : d;
@@ -61,7 +61,7 @@ export function clean(s = {}) {
     .filter(t => t.what && !seen.has(t.what) && seen.add(t.what)).slice(0, 5);
   const o = {
     body: pick(s.body, BODIES, 'stand'), left: pick(s.left, ARMS, 'down'), right: pick(s.right, ARMS, 'down'), move: pick(s.move, MOVES, 'still'), air: s.air === true,
-    place: pick(s.place, PLACES, 'nowhere'), costume: pick(s.costume, COSTUMES, 'none'), color: hex(s.color, '#F9C6BD'), hat: pick(s.hat, HATS, 'none'), face: pick(s.face, FACES, 'happy'), fx: pick(s.fx, FX, 'none'), travel: pick(s.travel, TRAVEL, 'none'), wall: hex(s.wall, ''), floor: hex(s.floor, ''), backdrop: shapes(s.backdrop, 40), sketches, things, thought: known(s.thought), cast: [],
+    place: pick(s.place, PLACES, 'nowhere'), costume: pick(s.costume, COSTUMES, 'none'), color: hex(s.color, '#F9C6BD'), hat: pick(s.hat, HATS, 'none'), face: pick(s.face, FACES, 'happy'), fx: pick(s.fx, FX, 'none'), travel: pick(s.travel, TRAVEL, 'none'), wall: hex(s.wall, ''), floor: hex(s.floor, ''), backdrop: shapes(s.backdrop, 40), sketches, things, thought: known(s.thought), banner: tidy(s.banner).toLowerCase().replace(/[^a-z0-9' ]/g, '').slice(0, 24).trim(), cast: [],
   };
   // A card table is only for cards. Anything else set on it gets a plain one.
   for (const t of things) if (t.what === 'card_table' && t.top && !['cards', 'cards_fan'].includes(t.top)) { t.what = 'table'; t.color = ''; }
@@ -88,7 +88,7 @@ export function clean(s = {}) {
   return o;
 }
 export const tidy = t => String(t ?? '').normalize('NFKC').replace(/[\p{C}\s]+/gu, ' ').trim();
-export const cleanCore = c => tidy(c).toLowerCase().replace(/[.!?"]+$/g, '').replace(/^(to|be the first( person)? to) /, '').replace(/\b(in|at|from) (?:the |my |our |an? )?(?:school|office|university|college|campus|workplace)(?:'s)? (bathroom|toilet|restroom|cafeteria|elevator|library|hallway)\b/g, '$1 the $2 at work').replace(/\bat (?:the |my |our |an? )?(?:school|office|university|college|campus|workplace)\b/g, 'at work').slice(0, 160);
+export const cleanCore = c => tidy(c).toLowerCase().replace(/[.!?"]+$/g, '').replace(/^(to|be the first( person)? to) /, '').replace(/\b(in|at|from) (?:the |my |our |an? )?(?:school|office|university|college|campus|workplace)(?:'s)? (bathroom|toilet|restroom|cafeteria|elevator|library|hallway)\b/g, '$1 the $2 at work').replace(/ while (?:loving|in love|feeling love)\b/g, '').replace(/\bat (?:the |my |our |an? )?(?:school|office|university|college|campus|workplace)\b/g, 'at work').slice(0, 160);
 export const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 /* ---------- people and things ---------- */
@@ -238,6 +238,7 @@ const LIB = {
   mended_heart: { h: 40, c: '#EC7F79', d: c => heart(0, -20, 2.6, c) + `<g transform="translate(0 -22) rotate(-28)">${Q(-15, -5, 30, 10, '#F6D3B8', 5) + Q(-5, -5, 10, 10, '#FFF1E8')}</g>` },
   trophy: { h: 44, c: '#F7D774', d: c => `<circle cx="-14" cy="-32" r="7" fill="none" stroke="${c}" stroke-width="4"/><circle cx="14" cy="-32" r="7" fill="none" stroke="${c}" stroke-width="4"/>` + F('M-14-43H14Q14-20 0-17Q-14-20-14-43Z', c) + L('M0-18V-8', c, 6) + Q(-12, -9, 24, 9, '#C9A88F', 2) },
   suitcase: { h: 40, c: '#A9CFE0', d: c => L('M-8-32V-42H8V-32', '#5E5A78', 3) + Q(-20, -33, 40, 31, c, 6) + L('M-10-33V-2M10-33V-2', '#FFFFFF80', 3) },
+  clock: { h: 96, c: '#C9A27E', d: c => Q(-15, -66, 30, 62, c, 6) + Q(-20, -8, 40, 8, dark(c), 3) + Q(-9, -50, 18, 36, '#F7EAD6', 5) + L('M0-50V-28', '#F1C66A', 2.5) + E(0, -24, 5.5, 5.5, '#F1C66A') + E(0, -74, 24, 24, c) + E(0, -74, 19, 19, '#FFFDF6') + L('M0-74V-88', '#5E5A78', 3) + L('M1.5-74V-84', '#5E5A78', 4) + E(0, -74, 2.5, 2.5, '#EC7F79') },
   ring: { h: 30, c: '#F7D774', d: c => `<circle cx="0" cy="-10" r="9" fill="none" stroke="${c}" stroke-width="4"/>` + F('M-7-25L-4-30H4L7-25L0-17Z', '#CFEAF5') },
   letter: { h: 26, c: '#FFFFFF', d: c => Q(-20, -26, 40, 26, '#E9DDD0', 3) + Q(-18.5, -24.5, 37, 23, c, 2) + L('M-17-23L0-11L17-23', '#D9C7B8', 2.5) + heart(0, -11, .8) },
   jetpack: { h: 60, c: '#B8B4C8', d: c => Q(-34, -58, 18, 40, c, 8) + Q(16, -58, 18, 40, c, 8) + F('M-31-18h12l-6 20zM19-18h12l-6 20z', '#F5B45A') },
@@ -259,7 +260,7 @@ const each = t => Array.from({ length: t.count || 1 }, (_, i) => t.count > 1 && 
 const bunch = (s, t, x, y, z, mid, up) => { const l = each(t); return l.map((q, i) => { const k = i - (l.length - 1) / 2; return thing(s, q, x + (up ? 0 : k * 15), y + (up ? -i * 24 : Math.abs(k) * 4), z, mid); }).join(''); };
 const under = s => s.things.find(t => t.at === 'under'), lift = s => { const t = under(s); if (!t) return 0; const l = def(s, t.what), k = SZ[t.size]; return (l ? (l.seat ?? l.h) * (l.sketch ? 1.05 : 1) : 44) * k; };
 const size1 = s => { const has = w => s.things.some(t => t.what === w); return { tall: lift(s) + (has('parachute') ? 240 : s.things.some(t => t.at === 'above') ? 190 : has('umbrella') ? 152 : ({ lie: 60, crawl: 60, plank: 88, side_plank: 100, bridge: 80, legs_up: 90, downdog: 84, teaser: 112, split: 124 }[s.body] || 130)) + (s.air ? 20 : 0) + (s.move === 'jump' ? 20 : 0), wide: has('parachute') || has('bed') || has('mat') ? 1.9 : RIG[s.body] && !['tree', 'lunge'].includes(s.body) ? 1.7 : TURN[s.body] && s.body !== 'handstand' ? 1.7 : has('umbrella') || has('wings') || has('bathtub') || has('horse') || s.things.some(t => t.at === 'under' && def(s, t.what)?.sketch) ? 1.4 : 1 }; };
-const size = s => { const a = size1(s); return { tall: Math.max(a.tall, s.thought ? 190 + lift(s) : 0, ...s.cast.map(q => size1({ ...q, sketches: s.sketches }).tall)), wide: s.cast.length || s.thought || s.things.some(t => t.at === 'in_front') ? Math.max(a.wide, (group(s).span + 105) / 100, s.things.some(t => t.at === 'in_front') ? 1.6 : 1) : a.wide }; };
+const size = s => { const a = size1(s); return { tall: (s.banner ? 34 : 0) + Math.max(a.tall, s.thought ? 190 + lift(s) : 0, ...s.cast.map(q => size1({ ...q, sketches: s.sketches }).tall)), wide: s.cast.length || s.thought || s.things.some(t => t.at === 'in_front') ? Math.max(a.wide, (group(s).span + 105) / 100, s.things.some(t => t.at === 'in_front') ? 1.6 : 1) : a.wide }; };
 
 // Where the others stand, and where that puts me so the group stays centred.
 const GAP = { touching: 64, near: 92, far: 165 };
@@ -376,6 +377,10 @@ export function page(look, s) {
 }
 
 // me: a look, or null. people: [{ me, text }]. The whole crowd does the scene together.
+// Little flags that spell out the day, one letter each.
+const FLAG = ['#F6B9C4', '#FBE08F', '#B7DBAE', '#CFC3E8', '#F5B48A'];
+const bunting = t => { const w = 22, n = t.length, sag = i => 12 + 10 * (1 - ((i - (n - 1) / 2) / (n / 2)) ** 2), x = i => 300 + (i - (n - 1) / 2) * w; return L(`M${x(-1)} 10Q300 34 ${x(n)} 10`, '#B9A58F', 2) + [...t].map((c, i) => c === ' ' ? '' : `<g transform="translate(${x(i)} ${sag(i).toFixed(1)})">${F('M-10-1H10V19L0 27L-10 19Z', FLAG[i % 5])}<text y="15" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="15" fill="#5E4A52">${esc(c)}</text></g>`).join(''); };
+const bursts = g => [[90, .34, 1], [505, .3, 1.15], [200, .62, .7], [405, .66, .75], [40, .8, .6], [560, .78, .65]].map(([x, y, k], i) => `<g transform="translate(${x} ${(24 + (g - 24) * y).toFixed(0)}) scale(${k})"><g class="boom" style="animation-delay:-${i * .45}s">${Array.from({ length: 12 }, (_, j) => { const a = j * Math.PI / 6, p = d => `${(Math.cos(a) * d).toFixed(1)} ${(Math.sin(a) * d).toFixed(1)}`; return L(`M${p(12)}L${p(j % 2 ? 26 : 36)}`, FLAG[(i + j % 2) % 5], 4); }).join('')}</g></g>`).join('');
 export function draw(raw, me, people = [], { H = 330, label = '' } = {}) {
   const s = clean(raw), [a0, b0, f] = BG[s.place], auto = s.place === 'nowhere' && !s.wall && !s.backdrop.length && page(me || people[0]?.me, s), a = auto || s.wall || a0, b = auto || s.floor || (s.wall && s.place === 'nowhere' ? s.wall : b0), g = Math.round(H * .5), n = people.length, { tall, wide } = size(s), step = Math.min(112 * wide, 232 / Math.max(1, Math.ceil(n / 2))), few = n <= 4 && me ? Math.min(1, step / (100 * wide)) : 1, big = me ? Math.min(n ? 1.08 * few : 1.4, (H - 34) / tall, 5.6 / wide) : 0;
   const z = Math.min(n <= 4 ? few : (n <= 14 ? .8 : n <= 45 ? .6 : n <= 100 ? .46 : .37) / Math.max(1, wide / 1.7) ** .8, (H - 60) / tall), spots = [];
@@ -393,10 +398,10 @@ export function draw(raw, me, people = [], { H = 330, label = '' } = {}) {
     : s.travel === 'across' ? way.map(t => many(5, i => thing(s, t, 40 + i * 130, g + 26, 50))).join('')
     : [5, 4, 3, 2, 1, 0].map(i => `<g class="along" style="transform:${spot(i)};--t:${spot(i + 2)}">${way.length ? thing(s, i % 2 && way.length === 1 && !way[0].color ? { ...way[0], color: '#8FB6E8' } : way[i % way.length], 0, 0, 64) : L('M-30 0H10M24 0H34', '#0000000F', 7)}</g>`).join('');
   const ground = s.things.filter(t => t.at === 'ground').flatMap(each).slice(0, n ? 8 : 12);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ${H}" style="--z:${n > 4 ? 45 : n ? 60 : 95}px" role="group" aria-label="${esc(label || 'the scene')}">${tints && `<defs>${tints}</defs>`}${Q(0, 0, W, H, a)}${f(g)}${Q(0, g, W, H - g, b)}${s.backdrop.length ? `<g transform="translate(0 ${g})">${paint(s.backdrop)}</g>` : ''}${route}`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ${H}" style="--z:${n > 4 ? 45 : n ? 60 : 95}px" role="group" aria-label="${esc(label || 'the scene')}">${tints && `<defs>${tints}</defs>`}${Q(0, 0, W, H, a)}${f(g)}${Q(0, g, W, H - g, b)}${s.backdrop.length ? `<g transform="translate(0 ${g})">${paint(s.backdrop)}</g>` : ''}${s.fx === 'fireworks' ? bursts(g) : ''}${route}`
     + (s.fx === 'rain' ? many(34, i => `<g class="fall" style="animation-delay:-${i * 37 % 100 / 100}s">${L(`M${(i * 83 + 20) % W} ${(i * 47) % g + 4}l-4 12`, '#8FBBD8', 4)}</g>`) : s.fx === 'snow' ? many(34, i => `<g class="fall slow" style="animation-delay:-${i * 37 % 100 / 40}s">${E((i * 83 + 20) % W, (i * 47) % g + 4, 4, 4, '#FFFFFF')}</g>`) : '')
     + people.map((q, i) => who(i, ...spots[i], z, q.me, q.text)).join('') + (me ? who(-1, 300, H - 18, big, me, '') : '') + ground.map((q, i) => { const p = i >> 1, d = i % 2 ? 1 : -1; return n ? thing(s, q, 300 + d * (252 - p * 58), H - 10 - p % 2 * 8, 58) : `<g transform="translate(${300 + d * (98 + p * 74)} ${H - 14 - p % 2 * 30}) scale(1.35)">${thing(s, q, 0, 0, 58)}</g>`; }).join('')
-    + (FXG[s.fx] ? many(11, i => `<g transform="translate(${30 + (i * 137) % 540} ${26 + (i * 61) % (g - 30)}) scale(${.8 + i % 3 * .25})"><g class="up" style="animation-delay:-${i * .4}s">${FXG[s.fx](i)}</g></g>`) : '') + '</svg>';
+    + (FXG[s.fx] ? many(11, i => `<g transform="translate(${30 + (i * 137) % 540} ${26 + (i * 61) % (g - 30)}) scale(${.8 + i % 3 * .25})"><g class="up" style="animation-delay:-${i * .4}s">${FXG[s.fx](i)}</g></g>`) : '') + (s.banner ? bunting(s.banner) : '') + '</svg>';
 }
 
 // The rules of the site: what makes two deeds the same. Used to shorten, to match and to draw.
@@ -419,7 +424,7 @@ plan: first, one short line listing each thing in the text and what will show it
 ok: true, or false if it must be refused
 why: "" when ok, otherwise one of "sexual","violence","hate","self_harm","private","nonsense"
 shown: the visitor's own sentence exactly as typed, for others to read. Only change it when it names someone who isn't famous: put "someone" in place of that name
-core: the deed after applying the rules, as a plain English verb phrase, lowercase, base form, no "I". Famous people keep their name, anyone else becomes "someone", but a role stays exactly as the text says it: my crush is "my crush", never "someone". Write every school, class, campus, office and workplace as "at work" ("the school bathroom" and "my office bathroom" are both "the bathroom at work"), and every flat, house, dorm and own room as "at home". Never drop any other place: "an airport bathroom" stays. Never add a feeling, place or detail that the text does not state: "hug my ex" is not "hug my ex while in love in a park". Use the plainest common words, in the order: action, object, with whom, while feeling, wearing, place, weather, time. Keep every detail that counts. Examples: "dougie in a pink dress in front of the eiffel tower", "cry in the bathroom at work", "win a card game while heartbroken"
+core: the deed after applying the rules, as a plain English verb phrase, lowercase, base form, no "I". Famous people keep their name, anyone else becomes "someone", but a role stays exactly as the text says it: my crush is "my crush", never "someone". Write every school, class, campus, office and workplace as "at work" ("the school bathroom" and "my office bathroom" are both "the bathroom at work"), and every flat, house, dorm and own room as "at home". Never drop any other place: "an airport bathroom" stays. Never add a feeling, place or detail that the text does not state: "hug my ex" is just "hug my ex", never "hug my ex while loving". Only write "while" when the text says it. Use the plainest common words, in the order: action, object, with whom, while feeling, wearing, place, weather, time. Keep every detail that counts. Examples: "dougie in a pink dress in front of the eiffel tower", "cry in the bathroom at work", "win a card game while heartbroken"
 place: one of ${PLACES.join(', ')}. Use nowhere (a blank page) unless the text gives or clearly implies a place
 wall, floor: #rrggbb pastels to recolour the back and the floor (night, sunset), or to build your own place on top of nowhere. Both "" when no place matters: the page then picks a colour that suits the visitor
 backdrop: [] when the place already shows everything. Otherwise your own drawing of what is behind them, as shape lines (below). x runs 0 to 600, the horizon is y 0 and the top is y -165. Leave the middle calm, since the people stand there
@@ -432,7 +437,8 @@ costume: one of ${COSTUMES.join(', ')}. none unless the text says what is worn. 
 color: costume colour as #rrggbb, soft pastel
 hat: one of ${HATS.join(', ')}
 face: one of ${FACES.join(', ')}
-fx: one of ${FX.join(', ')}. confetti = winning or celebrating
+fx: one of ${FX.join(', ')}. confetti = winning or celebrating. fireworks = new year, or when the text says so
+banner: a string of little flags at the top that spells out a special day named in the core, such as "new year's day", "birthday", "christmas" or "halloween", in exactly the words of the core and nothing else. "" when there is no special day. For an exact hour such as midnight, use a clock on the ground and night colours
 thought: one ready drawing or sketch in a thought bubble over the visitor, for what they feel, miss or imagine, else ""
 cast: 0 to 3 other people, each {"who","side","far","size","body","left","right","move","face","costume","color","hat","things"}. The visitor is never in the cast. The cast is human only. Every animal, even one that plays chess or drives, goes in things: use the ready cat, dog, horse, penguin or bird, or sketch it
   who: their role, such as "ex" or "opponent". side: left or right of the visitor. far: touching (hugging, holding hands), near, or far (leaving, watching). size: s for a child, else m
@@ -460,6 +466,7 @@ Examples of the parts that matter:
 "get back together with my ex": place park, left hip, right around, face love, fx hearts, cast [{"who":"ex","side":"right","far":"touching","left":"around","right":"down","face":"love",...}], things [{"what":"mended_heart","at":"above",...}]
 "play checkers with a dog": place nowhere, body sit, left front, right front, things [{"what":"table","at":"in_front","top":"checkerboard",...},{"what":"dog","at":"in_front",...}], a sketch named "checkerboard" that is one flat board seen at an angle with small round pieces
 "propose to my crush": body kneel, left down, right wide, face love, fx hearts, thought "", cast [{"who":"crush","side":"right","far":"near","left":"mouth","right":"mouth","face":"shock",...}], things [{"what":"ring","at":"right_hand","size":"m",...}]
+"twerk at midnight on new year's day": place nowhere, wall #B9B4DC, floor #A39DCB, body squat, left knee, right knee, move twerk, fx fireworks, banner "new year's day", things [{"what":"clock","at":"ground",...}]
 "win a card game while going through a breakup": body sit, left front, right up, face cry, fx confetti, thought broken_heart, cast [], things [{"what":"cards","at":"left_hand",...},{"what":"trophy","at":"right_hand",...},{"what":"card_table","at":"in_front",...}]
 "lick the mold off my high heel": right mouth, things [{"what":"heel","at":"right_hand","top":"mold",...}]
 "ride a tractor at sunset": place farm, wall #FBD3BC, body sit, travel forward, things [{"what":"tractor","at":"under",...}], sketches [{"name":"tractor","seat":46,"shapes":["r -40 -52 62 30 6 #9FD18F","r -34 -88 5 40 2 #7FB59B","r 14 -70 5 22 2 #7F7A96","e -26 -20 20 20 #7F7A96","e -26 -20 9 9 #F7D774","e 30 -13 13 13 #7F7A96","e 30 -13 6 6 #F7D774"]}]
@@ -475,6 +482,7 @@ export const NO = {
 };
 // A ready place keeps its own colours unless the sentence is about the time of day. A simpler AI also may not scribble on it.
 export function settle(scene, core, simple) {
+  if (scene.banner && !core.includes(scene.banner)) scene = { ...scene, banner: '' };
   if (scene.place === 'nowhere') return scene;
   const light = /night|sunset|sunrise|dusk|dawn|evening|dark/i.test(core);
   return { ...scene, wall: light ? scene.wall : '', floor: light ? scene.floor : '', backdrop: simple ? [] : scene.backdrop };
