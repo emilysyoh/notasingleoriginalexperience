@@ -46,11 +46,12 @@ test('other people never see an ordinary name', async () => {
 });
 test('wording and shortest firsts', async () => {
   assert.equal(verdict({ before: 0 }, 'hug a cactus'), "you're the first!! in only 10 letters"); assert.equal(verdict({ before: 0 }, 'hug a very big cactus today ok'), "you're the first!! nobody has ever done this"); assert.match(verdict({ before: 2 }, 'x'), /^2 people/);
-  const w = world(); await w.play('hug a big cactus'); await w.play('eat soup'); const d = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.deepEqual(d.short.map(x => [x.core, x.letters]), [['eat soup', 7], ['hug a big cactus', 13]]);
+  const w = world(); await w.play('hug a big cactus'); await w.play('eat soup'); const d = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.deepEqual(d.short.map(x => [x.text, x.letters]), [['eat soup', 7], ['hug a big cactus', 13]]);
+  await w.play('eat soup', 2); const e = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.deepEqual([e.alone, e.short, e.deeds].map(l => l.map(x => x.core)), [['hug a big cactus'], ['eat soup', 'hug a big cactus'], ['eat soup']]);
 });
 test('the list hides hidden deeds', async () => {
   const w = world(); await w.play('hug a cactus'); await w.play('eat soup'); w.db.exec("UPDATE deeds SET hidden = 1 WHERE core = 'eat soup'");
-  const d = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.deepEqual(d.deeds.map(x => x.core), ['hug a cactus']);
+  const d = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.deepEqual(d.alone.map(x => x.core), ['hug a cactus']);
   assert.equal((await worker.fetch(new Request('https://x/api/deed?id=2'), w.env)).status, 404);
 });
 test('scenes are safe and complete', () => {

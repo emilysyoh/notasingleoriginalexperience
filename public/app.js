@@ -65,15 +65,15 @@ function set(m, focus) { me = m; store.set('me4', JSON.stringify(me)); maker(foc
 /* things people have done */
 async function list() {
   try {
-    const { deeds, short = [], sample } = await api.list();
-    $('note').textContent = sample ? '(these people are made up, just for this preview)' : deeds.length ? '' : 'nothing yet. everything is still free';
-    $('shortest').hidden = !short.length;
+    const { deeds, short = [], alone = [], sample } = await api.list();
+    $('note').textContent = sample ? '(these people are made up, just for this preview)' : deeds.length ? '' : alone.length ? 'nobody has copied anybody yet' : 'nothing yet. everything is still free';
+    $('shortest').hidden = !short.length; $('originals').hidden = !alone.length;
     const item = tail => d => {
-      const li = document.createElement('li'), a = document.createElement('a'); a.href = '#'; a.textContent = d.core; li.append(a, ` (${tail(d)})`);
+      const li = document.createElement('li'), a = document.createElement('a'); a.href = '#'; a.textContent = d.text || d.core; li.append(a, tail ? ` (${tail(d)})` : '');
       a.onclick = async e => { e.preventDefault(); try { const x = await api.look(d.id); now = { ...x, text: d.core, mine: false }; show(); $('line').textContent = `${d.core}: ${d.count.toLocaleString('en-US')} ${d.count === 1 ? 'person' : 'people'}. click someone`; $('more').hidden = true; $('stage').scrollIntoView({ block: 'center' }); } catch (err) { $('msg').textContent = err.message; } };
       return li;
     };
-    $('list').replaceChildren(...deeds.map(item(d => d.count.toLocaleString('en-US')))); $('short').replaceChildren(...short.map(item(d => `${d.letters} letters`)));
+    $('list').replaceChildren(...deeds.map(item(d => d.count.toLocaleString('en-US')))); $('alone').replaceChildren(...alone.map(item())); $('short').replaceChildren(...short.map(item(d => `${d.letters} letters`)));
   } catch { $('note').textContent = 'the list didn\'t load. refresh'; }
 }
 

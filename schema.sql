@@ -3,3 +3,4 @@ CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY, deed_id INTEGER NOT NU
 CREATE INDEX IF NOT EXISTS plays_nth ON plays (deed_id, nth);
 CREATE INDEX IF NOT EXISTS deeds_count ON deeds (count);
 CREATE INDEX IF NOT EXISTS deeds_short ON deeds (count, words);
+CREATE INDEX IF NOT EXISTS deeds_words ON deeds (words);

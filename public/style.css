@@ -22,7 +22,7 @@ fieldset button[aria-pressed=true]{outline:3px solid #000;outline-offset:1px}
 legend{font-size:14px;padding:0;float:left;width:100%}
 #random{margin-bottom:8px}
 fieldset svg{display:block;width:100%;height:100%}
-#list,#short{padding-left:22px;line-height:1.8}
+#list,#short,#alone{padding-left:22px;line-height:1.8}
 .sw{animation:sw .8s ease-in-out infinite}@keyframes sw{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-4px)}}
 .dg{animation:dg 1.4s steps(1) infinite}@keyframes dg{0%{transform:translateX(5px) rotate(4deg)}25%{transform:translate(8px,3px) rotate(8deg)}50%{transform:scaleX(-1) translateX(5px) rotate(4deg)}75%{transform:scaleX(-1) translate(8px,3px) rotate(8deg)}}
 .sb{animation:sb .4s ease-in-out infinite}@keyframes sb{50%{transform:translateY(2px)}}

@@ -90,17 +90,17 @@ async function look(env, id) {
   return json({ scene: JSON.parse(d.scene), people: await crowd(env, id) });
 }
 
-const neat = ({ words, ...d }) => ({ ...d, core: cleanCore(d.core), ...(words ? { letters: words - 1000 } : {}) });
+const neat = ({ text, ...d }) => ({ ...d, core: cleanCore(d.core), ...(text ? { text, letters: letters(text) } : {}) });
 async function list(env) {
   // The words column holds 1000 + the number of letters. Older rows still hold a word count and are converted here once.
-  const [, top, fresh, brief] = await env.DB.batch([
-    env.DB.prepare("UPDATE deeds SET words = 1000 + LENGTH(REPLACE((SELECT text FROM plays WHERE deed_id = deeds.id ORDER BY nth LIMIT 1), ' ', '')) WHERE count = 1 AND words < 1000"),
-    env.DB.prepare('SELECT id, core, count FROM deeds WHERE hidden = 0 AND count > 1 ORDER BY count DESC LIMIT 12'),
-    env.DB.prepare('SELECT id, core, count FROM deeds WHERE hidden = 0 AND count > 0 ORDER BY id DESC LIMIT 20'),
-    env.DB.prepare('SELECT id, core, count, words FROM deeds WHERE hidden = 0 AND count = 1 ORDER BY words, id LIMIT 10'),
+  const [, , top, fresh, brief] = await env.DB.batch([
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS deeds_words ON deeds (words)'),
+    env.DB.prepare("UPDATE deeds SET words = 1000 + LENGTH(REPLACE((SELECT text FROM plays WHERE deed_id = deeds.id ORDER BY nth LIMIT 1), ' ', '')) WHERE words < 1000 AND EXISTS (SELECT 1 FROM plays WHERE deed_id = deeds.id)"),
+    env.DB.prepare('SELECT id, core, count FROM deeds WHERE hidden = 0 AND count > 1 ORDER BY count DESC, id DESC LIMIT 20'),
+    env.DB.prepare('SELECT id, core, count FROM deeds WHERE hidden = 0 AND count = 1 ORDER BY id DESC LIMIT 20'),
+    env.DB.prepare('SELECT id, core, count, (SELECT text FROM plays WHERE deed_id = deeds.id AND hidden = 0 ORDER BY nth LIMIT 1) AS text FROM deeds WHERE hidden = 0 AND count > 0 ORDER BY words, id LIMIT 10'),
   ]);
-  const seen = new Set();
-  return json({ deeds: [...top.results, ...fresh.results].filter(d => !seen.has(d.id) && seen.add(d.id)).slice(0, 20).map(neat), short: brief.results.map(neat) }, 200, { 'cache-control': 'public, max-age=5', 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
+  return json({ deeds: top.results.map(neat), alone: fresh.results.map(neat), short: brief.results.map(neat) }, 200, { 'cache-control': 'public, max-age=5', 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
 }
 
 export default {
