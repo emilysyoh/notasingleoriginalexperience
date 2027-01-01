@@ -91,6 +91,17 @@ test('everyone has done the basics', async () => {
   w.reply = () => ({ ok: true, core: 'eat snow' }); assert.equal((await w.play('eat snow')).everyone, false); const l = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.deepEqual(l.short.map(x => x.core), ['eat snow']);
   const c = clean({ body: 'lie', cast: [{ who: 'my baby' }], things: [{ what: 'couch', at: 'in_front' }] }); assert.deepEqual([c.cast.length, c.things.map(t => t.what + t.at)], [0, ['sofaunder', 'babyon_lap']]); assert.deepEqual(clean(c), c); assert.equal(clean({ things: [{ what: 'dog', at: 'in_mouth' }] }).face, 'open');
 });
+test('only the owner can delete, and can undo it', async () => {
+  const w = world(), call = async (body, key = 'correct horse battery') => { const res = await worker.fetch(new Request('https://x/api/admin', { method: 'POST', headers: { 'x-admin-key': key }, body: JSON.stringify(body) }), w.env); return { status: res.status, ...(await res.json()) }; };
+  const list = async () => { const l = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); return [...l.short, ...l.top, ...l.others].map(x => x.core).sort(); };
+  await w.play('eat snow'); await w.play('eat snow', 2); await w.play('hug a cactus', 2); await w.play('lick a lamp', 3);
+  assert.equal((await call({ do: 'list' })).status, 503); w.env.ADMIN_KEY = 'correct horse battery'; assert.equal((await call({ do: 'list' }, 'nope')).status, 401); assert.equal((await call({ do: 'one', id: 1 }, '')).status, 401);
+  const { rows } = await call({ do: 'list' }); assert.equal(rows.length, 4); assert.equal(rows[0].text, 'lick a lamp'); assert.ok(!('visitor' in rows[0])); assert.equal((await call({ do: 'list', q: 'cact' })).rows.length, 1); assert.equal((await call({ do: 'list', q: '%' })).rows.length, 0);
+  await call({ do: 'one', id: rows[0].id }); assert.deepEqual(await list(), ['eat snow', 'hug a cactus']); assert.equal((await call({ do: 'list', gone: true })).rows.length, 1);
+  await call({ do: 'undo', id: rows[0].id }); assert.deepEqual(await list(), ['eat snow', 'hug a cactus', 'lick a lamp']);
+  await call({ do: 'person', id: rows[1].id }); assert.deepEqual(await list(), ['eat snow', 'lick a lamp']);
+  await call({ do: 'all', id: 1 }); assert.deepEqual(await list(), ['lick a lamp']);
+});
 test('uses Claude when there is a key', async () => {
   const w = world(), real = globalThis.fetch; let sent; w.env.ANTHROPIC_API_KEY = 'test';
   globalThis.fetch = async (u, o) => { sent = { u, h: o.headers, b: JSON.parse(o.body) }; return Response.json({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify({ ok: true, core: 'hug a cactus' }) }] }); };

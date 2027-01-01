@@ -35,3 +35,5 @@ The rules are the `RULES` text in `public/scene.js`. The AI uses them to shorten
 Without a key it is Cloudflare's free model. To use Claude, add a secret named `ANTHROPIC_API_KEY` to the Worker in the Cloudflare dashboard (Settings > Variables and Secrets). Never put the key in this repository. `CLAUDE_MODEL` can name another Claude model.
 
 Every push to `main` updates the live site through Cloudflare Workers Builds.
+
+Delete things at `/admin`. Set the password as a secret named `ADMIN_KEY` in Cloudflare (12 characters or more). Deleting hides, so it can be undone.

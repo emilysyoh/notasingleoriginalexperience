@@ -109,11 +109,39 @@ async function list(env) {
   return json({ short: short.map(neat), top: top.results.map(neat), others: others.map(neat) }, 200, { 'cache-control': 'public, max-age=5', 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
 }
 
+// The owner's page. The password is the ADMIN_KEY secret. Deleting only hides, so it can be undone.
+const same = async (a, b) => { const [x, y] = await Promise.all([a, b].map(async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))))); return x.reduce((d, v, i) => d | v ^ y[i], 0) === 0; };
+async function admin(req, env) {
+  if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 12) throw new Oops('add a secret named ADMIN_KEY in cloudflare first, at least 12 characters long', 503);
+  let given = ''; try { given = decodeURIComponent(req.headers.get('x-admin-key') || ''); } catch {}
+  if (!await same(given, env.ADMIN_KEY)) {
+    const { success } = await env.LIMIT.limit({ key: 'admin ' + (req.headers.get('cf-connecting-ip') || 'local') });
+    throw success ? new Oops('wrong password', 401) : new Oops('too many tries. wait a minute', 429);
+  }
+  const b = await req.json().catch(() => ({})), id = Number(b.id) || 0, run = (sql, ...a) => env.DB.prepare(sql).bind(...a).run();
+  if (b.do === 'list') {
+    const q = '%' + String(b.q ?? '').slice(0, 80).replace(/[\\%_]/g, '\\$&') + '%', gone = b.gone ? 1 : 0;
+    const { results } = await env.DB.prepare("SELECT p.id, p.text, p.created, d.core, d.count FROM plays p JOIN deeds d ON d.id = p.deed_id WHERE (p.hidden = 1 OR d.hidden = 1) = ?1 AND (p.text LIKE ?2 ESCAPE '\\' OR d.core LIKE ?2 ESCAPE '\\') AND p.id < ?3 ORDER BY p.id DESC LIMIT 100").bind(gone, q, Number(b.before) || 1e15).all();
+    return json({ rows: results });
+  }
+  const row = await env.DB.prepare('SELECT deed_id, visitor FROM plays WHERE id = ?').bind(id).first();
+  if (!row) throw new Oops('that one is gone', 404);
+  if (b.do === 'one') await run('UPDATE plays SET hidden = 1 WHERE id = ?', id);
+  else if (b.do === 'all') await run('UPDATE deeds SET hidden = 1 WHERE id = ?', row.deed_id);
+  else if (b.do === 'person') await run('UPDATE plays SET hidden = 1 WHERE visitor = ?', row.visitor);
+  else if (b.do === 'undo') { await run('UPDATE plays SET hidden = 0 WHERE id = ?', id); await run('UPDATE deeds SET hidden = 0 WHERE id = ?', row.deed_id); }
+  else throw new Oops('not found', 404);
+  // A deed with nobody left to see goes too.
+  if (b.do === 'one' || b.do === 'person') await run('UPDATE deeds SET hidden = 1 WHERE id IN (SELECT deed_id FROM plays WHERE visitor = ?1) AND NOT EXISTS (SELECT 1 FROM plays p WHERE p.deed_id = deeds.id AND p.hidden = 0)', row.visitor);
+  return json({ ok: true });
+}
+
 export default {
   async fetch(req, env) {
     const { pathname, searchParams } = new URL(req.url);
     try {
       if (pathname === '/api/play' && req.method === 'POST') return await play(req, env);
+      if (pathname === '/api/admin' && req.method === 'POST') return await admin(req, env);
       if (pathname === '/api/list' && req.method === 'GET') return await list(env);
       if (pathname === '/api/deed' && req.method === 'GET') return await look(env, Number(searchParams.get('id')) || 0);
       return json({ error: 'not found' }, 404);

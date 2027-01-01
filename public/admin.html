@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>delete things</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font:16px/1.4 Arial,Helvetica,sans-serif;max-width:680px;margin:0 auto;padding:20px 16px 60px}h1{font-size:24px;margin:0 0 12px}input{font-size:17px;padding:6px;width:100%;max-width:320px;box-sizing:border-box}button{font-size:15px;padding:5px 10px;margin:4px 6px 0 0}ul{list-style:none;padding:0}li{padding:12px 0;border-top:1px solid #ccc;overflow-wrap:anywhere}small{color:#666;display:block}#msg{color:#c00}.no{color:#c00;font-weight:bold}[hidden]{display:none!important}</style>
+</head>
+<body>
+<h1>delete things</h1>
+<form id="in"><label for="key">password</label><br><input id="key" type="password" autocomplete="current-password"> <button>open</button></form>
+<p id="msg" role="status"></p>
+<div id="room" hidden><form id="find"><input id="q" placeholder="search" aria-label="search"> <button>search</button></form>
+<p><a href="#" id="flip">see deleted ones</a></p><ul id="rows"></ul><button id="more">older</button></div>
+<script>
+const $ = id => document.getElementById(id); let key = '', gone = false, last;
+try { key = sessionStorage.getItem('k') || ''; } catch {}
+const call = async b => { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': encodeURIComponent(key) }, body: JSON.stringify(b) }), d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'that didn\'t work. try again'); return d; };
+async function load(more) {
+  const { rows } = await call({ do: 'list', q: $('q').value, gone, before: more ? last : 0 }); if (!more) $('rows').replaceChildren();
+  for (const p of rows) {
+    last = p.id; const li = document.createElement('li'), s = document.createElement('small'); li.append(p.text);
+    s.textContent = `${p.created} utc. counted as: ${p.core} (${p.count})`; li.append(s);
+    const add = (label, what) => { const b = document.createElement('button'); b.textContent = label; let armed; b.onclick = async () => { if (!armed && what !== 'undo') { armed = 1; b.textContent = 'sure?'; b.className = 'no'; setTimeout(() => { armed = 0; b.textContent = label; b.className = ''; }, 4000); return; } try { await call({ do: what, id: p.id }); if (what === 'one' || what === 'undo') li.remove(); else await load(); $('msg').textContent = ''; } catch (e) { $('msg').textContent = e.message; } }; li.append(b); };
+    if (gone) add('bring back', 'undo'); else { add('delete', 'one'); if (p.count > 1) add('delete for everyone who did it', 'all'); add('delete everything from this person', 'person'); }
+    $('rows').append(li);
+  }
+  $('more').hidden = rows.length < 100; if (!$('rows').children.length) $('rows').textContent = 'nothing here';
+}
+const go = async () => { try { await load(); $('in').hidden = true; $('room').hidden = false; $('msg').textContent = ''; try { sessionStorage.setItem('k', key); } catch {} } catch (e) { $('msg').textContent = e.message; $('in').hidden = false; $('room').hidden = true; } };
+$('in').onsubmit = e => { e.preventDefault(); key = $('key').value; go(); };
+$('find').onsubmit = e => { e.preventDefault(); go(); };
+$('flip').onclick = e => { e.preventDefault(); gone = !gone; $('flip').textContent = gone ? 'back to the live ones' : 'see deleted ones'; go(); };
+$('more').onclick = () => load(1).catch(e => $('msg').textContent = e.message);
+if (key) go();
+</script>
+</body>
+</html>
