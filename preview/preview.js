@@ -31,7 +31,7 @@ window.previewApi = {
     try { localStorage.setItem('deeds7', JSON.stringify(mine.slice(-60))); } catch {}
     return { scene, core, people, before: people.length, others: people.length, again };
   },
-  async list() { return { deeds: all().map((d, id) => ({ id, core: d.core, count: count(d, id) })).filter(d => d.count > 1), alone: all().map((d, id) => ({ id, core: d.core, count: count(d, id) })).filter(d => d.count === 1).reverse(), short: all().map((d, id) => ({ id, core: d.core, count: count(d, id), text: d.people[0]?.text || d.core, letters: d.letters || letters(d.people[0]?.text) })).sort((a, b) => a.letters - b.letters).slice(0, 10), sample: true }; },
+  async list() { return { top: all().map((d, id) => ({ id, core: d.core, count: count(d, id) })).filter(d => d.count > 1).sort((a, b) => b.count - a.count).slice(0, 5), others: all().map((d, id) => ({ id, core: d.core, count: count(d, id) })).sort(() => Math.random() - .5), short: all().map((d, id) => ({ id, core: d.core, count: count(d, id), text: d.people[0]?.text || d.core, letters: d.letters || letters(d.people[0]?.text) })).filter(d => d.count === 1).sort((a, b) => a.letters - b.letters).slice(0, 10), sample: true }; },
   async look(id) { const d = all()[id]; let me = {}; try { me = JSON.parse(localStorage.getItem('me4')) || { o: 4, c: 3, hc: 1, s: 1 }; } catch {} return { scene: d.scene, people: count(d, id) > d.people.length ? [...d.people, { me, text: 'me' }] : d.people }; },
   async save(file) { const d = await use('downloads'); if (!d) throw new Error('no downloads'); try { await d.save({ filename: file.name, data: file }); } catch (err) { if (/declin|cancel|denied/i.test(err?.code || '')) return; throw err; } },
 };

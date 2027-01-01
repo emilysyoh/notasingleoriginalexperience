@@ -93,14 +93,16 @@ async function look(env, id) {
 const neat = ({ text, ...d }) => ({ ...d, core: cleanCore(d.core), ...(text ? { text, letters: letters(text) } : {}) });
 async function list(env) {
   // The words column holds 1000 + the number of letters. Older rows still hold a word count and are converted here once.
-  const [, , top, fresh, brief] = await env.DB.batch([
+  const [, , top, random, brief] = await env.DB.batch([
     env.DB.prepare('CREATE INDEX IF NOT EXISTS deeds_words ON deeds (words)'),
     env.DB.prepare("UPDATE deeds SET words = 1000 + LENGTH(REPLACE((SELECT text FROM plays WHERE deed_id = deeds.id ORDER BY nth LIMIT 1), ' ', '')) WHERE words < 1000 AND EXISTS (SELECT 1 FROM plays WHERE deed_id = deeds.id)"),
-    env.DB.prepare('SELECT id, core, count FROM deeds WHERE hidden = 0 AND count > 1 ORDER BY count DESC, id DESC LIMIT 20'),
-    env.DB.prepare('SELECT id, core, count FROM deeds WHERE hidden = 0 AND count = 1 ORDER BY id DESC LIMIT 20'),
-    env.DB.prepare('SELECT id, core, count, (SELECT text FROM plays WHERE deed_id = deeds.id AND hidden = 0 ORDER BY nth LIMIT 1) AS text FROM deeds WHERE hidden = 0 AND count > 0 ORDER BY words, id LIMIT 10'),
+    env.DB.prepare('SELECT id, core, count FROM deeds WHERE hidden = 0 AND count > 1 ORDER BY count DESC, id DESC LIMIT 10'),
+    // Random rows, without reading the whole table.
+    env.DB.prepare('SELECT id, core, count FROM deeds WHERE hidden = 0 AND count > 0 AND id IN (SELECT CAST(value * (SELECT MAX(id) FROM deeds) AS INTEGER) + 1 FROM json_each(?))').bind(JSON.stringify(Array.from({ length: 80 }, Math.random))),
+    env.DB.prepare('SELECT id, core, count, (SELECT text FROM plays WHERE deed_id = deeds.id AND hidden = 0 ORDER BY nth LIMIT 1) AS text FROM deeds WHERE hidden = 0 AND count = 1 ORDER BY words, id LIMIT 10'),
   ]);
-  return json({ deeds: top.results.map(neat), alone: fresh.results.map(neat), short: brief.results.map(neat) }, 200, { 'cache-control': 'public, max-age=5', 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
+  const shown = new Set([...top.results, ...brief.results].map(d => d.id)), others = random.results.filter(d => !shown.has(d.id)).map(d => [Math.random(), d]).sort((a, b) => a[0] - b[0]).map(a => a[1]).slice(0, 20);
+  return json({ short: brief.results.map(neat), top: top.results.map(neat), others: others.map(neat) }, 200, { 'cache-control': 'public, max-age=5', 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
 }
 
 export default {
