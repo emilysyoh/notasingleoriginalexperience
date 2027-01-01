@@ -2,7 +2,7 @@
 export const MAX = 140;
 export const HAIR = ['wolf cut', 'long with bangs', 'waves', 'french bob', 'high ponytail', 'messy crop', 'two block', 'curls', 'afro', 'headscarf', 'bald'];
 export const HAIRC = ['#3A3238', '#6A4A44', '#96694E', '#D9A566', '#F1D79C', '#E0716C', '#F3A9B7', '#C6B4E0', '#8FB8E0', '#9CCDB2', '#B9B6C2', '#F5EFE6'];
-export const SKIN = ['#FFF1E8', '#FBE3D0', '#F3CDB0', '#D9A27C', '#A8714F', '#7E5440', '#5C3B2E', '#E0605A', '#FFD751'];
+export const SKIN = ['#FFF1E8', '#FBE3D0', '#F3CDB0', '#D9A27C', '#A8714F', '#7E5440', '#5C3B2E', '#CB806C', '#EDCA90'];
 export const EXTRA = ['nothing', 'glasses', 'round glasses', 'freckles', 'blush', 'eyeliner', 'earrings', 'moustache', 'beanie', 'headphones'];
 // What a visitor can wear. Anything else only appears when a sentence asks for it.
 export const OUTFITS = ['shirt and jeans', 'tracksuit', 'jacket and slacks', 'slip dress', 'bunny suit'];
@@ -101,6 +101,7 @@ export function clean(s = {}) {
     if (['unicycle', 'chair', 'toilet', 'swing', 'slide', 'bus', 'train', 'car', 'shopping_cart'].includes(t.what) && t.at === 'under') o.body = 'sit';
     if (LIB[t.what]?.big || LIB[t.what]?.tall || LIB[t.what]?.hide) t.size = 'm';
     if (t.what === 'shower') t.at = 'above';
+    if (t.what === 'vacuum') { t.at = 'right_hand'; t.count = 1; o.right = 'wide'; }
     if (t.what === 'broom') { t.at = 'right_hand'; t.count = 1; o.right = 'wide'; }
     if (t.what === 'violin') { t.at = 'both_hands'; t.size = 'm'; t.count = 1; o.right = 'front'; }
     if (t.what === 'blanket') { t.at = 'over'; t.size = 'm'; t.count = 1; }
@@ -413,7 +414,7 @@ function solo(look, s) {
   // Something held to the mouth stays beside the face, so the face is not covered.
   const hand = (k, d) => { const w = s[k.split('_')[0]], [, , x, y] = A[w], eat = w === 'mouth', tuft = w === 'pull' ? `<g transform="translate(${d * x} ${y})">${L(`M${-d * 20} 6Q${-d * 10}-8 0 0M${-d * 22}-2Q${-d * 10}-14 0-2M0-2L${d * 5}-17M${d}-1L${d * 13}-12M0-1L${-d * 3}-16M${d * 2} 0L${d * 15}-3`, dark(hair, .08), 3) + E(0, 0, 5.5, 5.5, skin)}</g>` : ''; return tuft + [...at(k), ...at('each_hand')].map(t => t.what === 'toothbrush' && eat ? `<g transform="translate(${d * 22} -73) scale(${d * 1.15} 1.15)">${LIB.toothbrush.d(t.color ? dark(t.color, .25) : LIB.toothbrush.c)}</g>` + E(-6, -72, 4, 3.5, '#FFFFFF') + E(0, -70, 5, 4, '#FFFFFF') + E(6, -72, 4, 3.5, '#FFFFFF') + E(2, -66, 3, 3, '#FFFFFF') + E(d * 22, -73, 5.5, 5.5, skin) : LIB[t.what]?.grip ? `<g transform="translate(${d * x} ${y}) scale(${d} 1)">${thing(s, { ...t, size: 'm' }, 0, 0, 64, true)}</g>` : bunch(s, eat && t.size === 'l' || t.size === 's' ? { ...t, size: 'm' } : t, d * (x + (LIB[t.what]?.grip ? 0 : eat && LIB[t.what] ? 18 : eat ? 14 : 5)), y, 64, true)).join(''); };
   const tr0 = s.body === 'lie';
-  const mid = at('both_hands').map(t => bunch(s, t, 0, s.right === 'up' ? -132 : s.right === 'mouth' ? -66 : ride || t.what === 'violin' ? -56 : LIB[t.what] ? -33 : -42, 66, true)).join('');
+  const mid = at('both_hands').map(t => bunch(s, t, 0, s.right === 'up' ? -132 : s.right === 'mouth' ? -66 : under(s)?.what === 'bathtub' ? -74 : ride || t.what === 'violin' ? -56 : LIB[t.what] ? -33 : -42, 66, true)).join('');
   const back = at('on_back').map(t => thing(s, t, 0, -8, 60)).join(''), over = at('above').map(t => t.what === 'parachute' ? thing(s, { ...t, size: 'm' }, 0, 0, 1) : bunch(s, { ...t, size: t.size === 's' ? 'm' : t.size }, tr0 ? -28 : 0, tr0 ? -74 - lift(s) : t.what === 'shower' ? -124 : -132, 84)).join(''), hd = at('on_head').map(t => bunch(s, t, 0, -119, 40, false, true)).join('');
   // A thing on the face lies right on it, and turns with the head. An open book lies there face down.
   const mask = at('on_face').map(t => t.what === 'book' ? `<g transform="translate(0 -84)">${F('M-37-24Q-18-31 0-24Q18-31 37-24V24Q18 17 0 24Q-18 17-37 24Z', '#FFFFFF') + F('M-39-27Q-19-34 0-27Q19-34 39-27V19Q19 12 0 19Q-19 12-39 19Z', t.color ? dark(t.color, .12) : '#6FA9D8') + L('M0-27V19', '#FFFFFF90', 3) + Q(-30, -14, 20, 4, '#FFFFFFC0', 2) + Q(-26, -6, 12, 4, '#FFFFFFC0', 2)}</g>` : thing(s, { ...t, size: t.size === 's' ? 'm' : t.size }, 0, -84, 58, true)).join('');
@@ -581,7 +582,7 @@ color: costume color as #rrggbb, soft pastel
 hat: one of ${HATS.join(', ')}
 ready drawings to know: charging_phone = a phone plugged in (charge my phone), homework = goes on top of a table, noodles = any bowl of noodles, coaster_car = under anyone on a roller coaster (the track comes by itself, so no backdrop and no travel), fart = any fart, toothbrush = in a hand at the mouth
 face: one of ${FACES.join(', ')}
-open = mouth wide open. stressed = frustrated, struggling or in a panic. sleepy = asleep, and it adds the zzz by itself: with body lie, put a bed under unless the text says where
+open = mouth wide open, only for yelling, yawning or something going into the mouth. Someone who is sorry or sad is cry, not open. stressed = frustrated, struggling or in a panic. sleepy = asleep, and it adds the zzz by itself: with body lie, put a bed under unless the text says where
 fx: one of ${FX.join(', ')}. confetti = winning or celebrating. fireworks = new year, or when the text says so. A special day is shown by one simple thing: new year = fireworks, birthday = hat party, christmas = hat santa. For an exact hour such as midnight, use a clock on the ground and night colors
 thought: one ready drawing or sketch in a thought bubble over the visitor, for what they feel, miss or imagine, else ""
 cast: 0 to 3 other people, each {"who","side","far","size","body","left","right","move","face","costume","color","hat","things"}. The visitor is never in the cast. The cast is human only. Every animal, even one that plays chess or drives, goes in things: use the ready cat, dog, horse, penguin or bird, or sketch it
