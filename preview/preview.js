@@ -1,5 +1,5 @@
 // Stand-in for the server, used only by the Claude preview: Claude reads the deed, and deeds live in this browser.
-import { PROMPT, NO, settle, clean, cleanCore, randomMe, letters } from './scene.js';
+import { PROMPT, NO, settle, clean, cleanCore, randomMe, letters, everyone } from './scene.js';
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const D = (core, n, scene, texts) => ({ core, scene, people: Array.from({ length: n }, (_, i) => ({ me: randomMe(rnd), text: texts[i % texts.length] })) });
 const SEED = [
@@ -29,9 +29,9 @@ window.previewApi = {
     if (i < 0) mine.push({ core, scene, people: [], letters: letters(text) });
     else { people = l[i].people; core = l[i].core; again = i >= SEED.length || joined.has(i); if (i < SEED.length && !again) { joined.add(i); mine.push({ seed: i }); } }
     try { localStorage.setItem('deeds7', JSON.stringify(mine.slice(-60))); } catch {}
-    return { scene, core, people, before: people.length, others: people.length, again };
+    return { scene, core, people, everyone: everyone(core), before: people.length, others: people.length, again };
   },
-  async list() { return { top: all().map((d, id) => ({ id, core: d.core, count: count(d, id) })).filter(d => d.count > 1).sort((a, b) => b.count - a.count).slice(0, 5), others: all().map((d, id) => ({ id, core: d.core, count: count(d, id) })).sort(() => Math.random() - .5), short: all().map((d, id) => ({ id, core: d.core, count: count(d, id), text: d.people[0]?.text || d.core, letters: d.letters || letters(d.people[0]?.text) })).filter(d => d.count === 1).sort((a, b) => a.letters - b.letters).slice(0, 10), sample: true }; },
+  async list() { return { top: all().map((d, id) => ({ id, core: d.core, count: count(d, id) })).filter(d => d.count > 1).sort((a, b) => b.count - a.count).slice(0, 5), others: all().map((d, id) => ({ id, core: d.core, count: count(d, id) })).sort(() => Math.random() - .5), short: all().map((d, id) => ({ id, core: d.core, count: count(d, id), text: d.people[0]?.text || d.core, letters: d.letters || letters(d.people[0]?.text) })).filter(d => d.count === 1 && !everyone(d.core)).sort((a, b) => a.letters - b.letters).slice(0, 10), sample: true }; },
   async look(id) { const d = all()[id]; let me = {}; try { me = JSON.parse(localStorage.getItem('me4')) || { o: 4, c: 3, hc: 1, s: 1 }; } catch {} return { scene: d.scene, people: count(d, id) > d.people.length ? [...d.people, { me, text: 'me' }] : d.people }; },
   async save(file) { const d = await use('downloads'); if (!d) throw new Error('no downloads'); try { await d.save({ filename: file.name, data: file }); } catch (err) { if (/declin|cancel|denied/i.test(err?.code || '')) return; throw err; } },
 };

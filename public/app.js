@@ -14,6 +14,8 @@ const api = window.previewApi || {
   list: () => call('/api/list'), look: id => call('/api/deed?id=' + id),
 };
 
+// Everyone is there when it is something everyone does.
+const all = d => d.everyone ? { ...d, people: [...d.people, ...Array.from({ length: Math.max(0, 40 - d.people.length) }, () => ({ me: randomMe(), text: 'everyone' }))] } : d;
 let now = { scene: {}, people: [], mine: true, text: '' };
 function show() { hush(); $('stage').innerHTML = draw(now.scene, now.mine ? me : null, now.people, { label: now.text, H: now.people.length > 45 ? 430 : 330 }); }
 
@@ -38,7 +40,7 @@ $('form').onsubmit = async e => {
   go.disabled = true; go.textContent = 'doing it...'; $('msg').textContent = '';
   try {
     const d = await api.play(text, me);
-    now = { ...d, text, mine: true, line: verdict(d, text) }; show(); $('line').textContent = now.line; $('more').hidden = false;
+    now = { ...all(d), text, mine: true, line: verdict(d, text) }; show(); $('line').textContent = now.line; $('more').hidden = false;
     $('stage').scrollIntoView({ block: 'nearest' }); list();
   } catch (err) { $('msg').textContent = err.message; }
   go.disabled = false; go.textContent = 'do it';
@@ -68,10 +70,10 @@ async function list() {
     const { short = [], top = [], others = [], sample } = await api.list();
     $('note').textContent = sample ? '(these people are made up, just for this preview)' : short.length || top.length ? '' : 'nothing yet. everything is still free';
     $('two').hidden = !short.length && !top.length;
-    const folks = d => `${d.count.toLocaleString('en-US')} ${d.count === 1 ? 'person' : 'people'}`;
+    const folks = d => d.everyone ? 'everyone' : `${d.count.toLocaleString('en-US')} ${d.count === 1 ? 'person' : 'people'}`;
     const item = tail => d => {
       const li = document.createElement('li'), a = document.createElement('a'); a.href = '#'; a.textContent = d.text || d.core; li.append(a, ` (${tail(d)})`);
-      a.onclick = async e => { e.preventDefault(); try { const x = await api.look(d.id); now = { ...x, text: d.core, mine: false }; show(); $('line').textContent = `${d.core}: ${d.count.toLocaleString('en-US')} ${d.count === 1 ? 'person' : 'people'}. click someone`; $('more').hidden = true; $('stage').scrollIntoView({ block: 'center' }); } catch (err) { $('msg').textContent = err.message; } };
+      a.onclick = async e => { e.preventDefault(); try { const x = await api.look(d.id); now = { ...all({ ...x, everyone: d.everyone }), text: d.core, mine: false }; show(); $('line').textContent = `${d.core}: ${folks(d)}. click someone`; $('more').hidden = true; $('stage').scrollIntoView({ block: 'center' }); } catch (err) { $('msg').textContent = err.message; } };
       return li;
     };
     $('list').replaceChildren(...others.map(item(folks))); $('top').replaceChildren(...top.map(item(folks))); $('short').replaceChildren(...short.map(item(d => `${d.letters} letters`)));

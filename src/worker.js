@@ -1,4 +1,4 @@
-import { PROMPT, RULES, NO, publicText, settle, MAX, BODIES, ARMS, MOVES, TRAVEL, AT, SIDES, FAR, PLACES, COSTUMES, HATS, FACES, FX, clean, cleanCore, cleanMe, tidy, letters, undrawn, VERSION } from '../public/scene.js';
+import { PROMPT, RULES, NO, publicText, settle, MAX, BODIES, ARMS, MOVES, TRAVEL, AT, SIDES, FAR, PLACES, COSTUMES, HATS, FACES, FX, clean, cleanCore, cleanMe, tidy, letters, undrawn, everyone, VERSION } from '../public/scene.js';
 const LLM = '@cf/meta/llama-3.3-70b-instruct-fp8-fast', EMBED = '@cf/baai/bge-small-en-v1.5';
 const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers });
 class Oops extends Error { constructor(msg, status) { super(msg); this.status = status; } }
@@ -57,9 +57,9 @@ async function play(req, env) {
     id = (await env.DB.prepare('SELECT id FROM deeds WHERE core = ?').bind(core).first())?.id;
     if (!id) {
       const vector = (await env.AI.run(EMBED, { text: [core] })).data[0];
-      id = await match(env, core, vector);
+      id = everyone(core) ? null : await match(env, core, vector);
       if (!id) {
-        await env.DB.prepare('INSERT INTO deeds (core, scene, words) VALUES (?, ?, ?) ON CONFLICT(core) DO NOTHING').bind(core, JSON.stringify({ ...scene, v: VERSION }), 1000 + letters(text)).run();
+        await env.DB.prepare('INSERT INTO deeds (core, scene, words) VALUES (?, ?, ?) ON CONFLICT(core) DO NOTHING').bind(core, JSON.stringify({ ...scene, v: VERSION }), everyone(core) ? 1e6 : 1000 + letters(text)).run();
         id = (await env.DB.prepare('SELECT id FROM deeds WHERE core = ?').bind(core).first()).id;
         await env.DEEDS.upsert([{ id: String(id), values: vector }]);
       }
@@ -78,7 +78,7 @@ async function play(req, env) {
     env.DB.prepare('UPDATE deeds SET count = (SELECT MAX(nth) FROM plays WHERE deed_id = ?1) WHERE id = ?1').bind(id),
   ]);
   const row = await env.DB.prepare('SELECT nth, (SELECT count FROM deeds WHERE id = ?1) AS count FROM plays WHERE deed_id = ?1 AND visitor = ?2').bind(id, visitor).first();
-  return json({ scene, core, before: row.nth - 1, others: row.count - 1, again: !!had, people: await crowd(env, id, visitor) }, 200, { 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
+  return json({ scene, core, everyone: everyone(core), before: row.nth - 1, others: row.count - 1, again: !!had, people: await crowd(env, id, visitor) }, 200, { 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
 }
 
 // The people to draw: at most 200, newest first. The counts always cover everyone.
@@ -93,7 +93,7 @@ async function look(env, id) {
   return json({ scene: JSON.parse(d.scene), people: await crowd(env, id) });
 }
 
-const neat = ({ text, ...d }) => ({ ...d, core: cleanCore(d.core), ...(text ? { text, letters: letters(text) } : {}) });
+const neat = ({ text, ...d }) => ({ ...d, core: cleanCore(d.core), ...(everyone(d.core) ? { everyone: true } : {}), ...(text ? { text, letters: letters(text) } : {}) });
 async function list(env) {
   // The words column holds 1000 + the number of letters. Older rows still hold a word count and are converted here once.
   const [, , top, random, brief] = await env.DB.batch([
@@ -102,10 +102,11 @@ async function list(env) {
     env.DB.prepare('SELECT id, core, count FROM deeds WHERE hidden = 0 AND count > 1 ORDER BY count DESC, id DESC LIMIT 10'),
     // Random rows, without reading the whole table.
     env.DB.prepare('SELECT id, core, count FROM deeds WHERE hidden = 0 AND count > 0 AND id IN (SELECT CAST(value * (SELECT MAX(id) FROM deeds) AS INTEGER) + 1 FROM json_each(?))').bind(JSON.stringify(Array.from({ length: 80 }, Math.random))),
-    env.DB.prepare('SELECT id, core, count, (SELECT text FROM plays WHERE deed_id = deeds.id AND hidden = 0 ORDER BY nth LIMIT 1) AS text FROM deeds WHERE hidden = 0 AND count = 1 ORDER BY words, id LIMIT 10'),
+    env.DB.prepare('SELECT id, core, count, (SELECT text FROM plays WHERE deed_id = deeds.id AND hidden = 0 ORDER BY nth LIMIT 1) AS text FROM deeds WHERE hidden = 0 AND count = 1 AND words < 1000000 ORDER BY words, id LIMIT 40'),
   ]);
-  const shown = new Set([...top.results, ...brief.results].map(d => d.id)), others = random.results.filter(d => !shown.has(d.id)).map(d => [Math.random(), d]).sort((a, b) => a[0] - b[0]).map(a => a[1]).slice(0, 20);
-  return json({ short: brief.results.map(neat), top: top.results.map(neat), others: others.map(neat) }, 200, { 'cache-control': 'public, max-age=5', 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
+  const short = brief.results.filter(d => !everyone(d.core)).slice(0, 10);
+  const shown = new Set([...top.results, ...short].map(d => d.id)), others = random.results.filter(d => !shown.has(d.id)).map(d => [Math.random(), d]).sort((a, b) => a[0] - b[0]).map(a => a[1]).slice(0, 20);
+  return json({ short: short.map(neat), top: top.results.map(neat), others: others.map(neat) }, 200, { 'cache-control': 'public, max-age=5', 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
 }
 
 export default {
