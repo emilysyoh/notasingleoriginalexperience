@@ -1,4 +1,4 @@
-import { PROMPT, RULES, NO, publicText, settle, MAX, BODIES, ARMS, MOVES, TRAVEL, AT, SIDES, FAR, PLACES, COSTUMES, HATS, FACES, FX, clean, cleanCore, cleanMe, tidy, letters, VERSION } from '../public/scene.js';
+import { PROMPT, RULES, NO, publicText, settle, MAX, BODIES, ARMS, MOVES, TRAVEL, AT, SIDES, FAR, PLACES, COSTUMES, HATS, FACES, FX, clean, cleanCore, cleanMe, tidy, letters, undrawn, VERSION } from '../public/scene.js';
 const LLM = '@cf/meta/llama-3.3-70b-instruct-fp8-fast', EMBED = '@cf/baai/bge-small-en-v1.5';
 const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers });
 class Oops extends Error { constructor(msg, status) { super(msg); this.status = status; } }
@@ -7,7 +7,7 @@ const str = list => ({ type: 'string', enum: list }), any = { type: 'string' }, 
 const lines = { type: 'array', items: any };
 const things = { type: 'array', items: obj({ what: any, at: str(AT), color: any, flip: bool, size: str(['s', 'm', 'l']), count: { type: 'integer' }, top: any }) };
 const pose = { body: str(BODIES), left: str(ARMS), right: str(ARMS), move: str(MOVES), costume: str(COSTUMES), color: any, hat: str(HATS), face: str(FACES), things };
-const SCHEMA = obj({ plan: any, ok: bool, why: any, shown: any, core: any, place: str(PLACES), wall: any, floor: any, backdrop: lines, ...pose, hair: any, travel: str(TRAVEL), air: bool, fx: str(FX), thought: any, cast: { type: 'array', items: obj({ who: any, side: str(SIDES), far: str(FAR), size: str(['s', 'm', 'l']), ...pose }) }, sketches: { type: 'array', items: obj({ name: any, seat: { type: 'integer' }, shapes: lines }) } });
+const SCHEMA = obj({ plan: any, ok: bool, why: any, shown: any, core: any, place: str(PLACES), wall: any, floor: any, backdrop: lines, ...pose, steps: lines, hair: any, travel: str(TRAVEL), air: bool, fx: str(FX), thought: any, cast: { type: 'array', items: obj({ who: any, side: str(SIDES), far: str(FAR), size: str(['s', 'm', 'l']), ...pose }) }, sketches: { type: 'array', items: obj({ name: any, seat: { type: 'integer' }, shapes: lines }) } });
 
 // Claude when the site has an ANTHROPIC_API_KEY secret, otherwise Cloudflare's own free model.
 const strict = x => Array.isArray(x) ? x.map(strict) : x && typeof x === 'object' ? { ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, strict(v)])), ...(x.type === 'object' ? { additionalProperties: false } : {}) } : x;
@@ -48,6 +48,9 @@ async function play(req, env) {
   let s, id, scene, core;
   try {
     s = await ask(env, PROMPT, text, SCHEMA, 3000);
+    // It named something without drawing it: ask once more, and keep the first answer if that fails.
+    const lost = env.ANTHROPIC_API_KEY && s.ok === true ? undrawn(s) : [];
+    if (lost.length) { const again = await ask(env, `${PROMPT}\n\nEvery name in things and thought that is not a ready drawing must also be in sketches, with its shapes. Last time these had no drawing: ${lost.map(w => w.replace(/[^a-z0-9 _-]/g, '').slice(0, 30)).join(', ')}.`, text, SCHEMA, 3000).catch(() => null); if (again?.ok === true) s = again; }
     if (s.ok !== true) throw new Oops(NO[s.why] || NO.nonsense, 422);
     core = cleanCore(s.core); scene = settle(clean(s), core, !env.ANTHROPIC_API_KEY);
     if (core.length < 3) throw new Oops(NO.nonsense, 422);

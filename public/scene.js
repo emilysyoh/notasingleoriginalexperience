@@ -1,6 +1,6 @@
 // Shared by the browser and the server: what people look like, what they can do, and how it is drawn.
 export const MAX = 140;
-export const HAIR = ['wolf cut', 'long with bangs', 'waves', 'french bob', 'high ponytail', 'messy crop', 'two block', 'curls', 'afro', 'headscarf'];
+export const HAIR = ['wolf cut', 'long with bangs', 'waves', 'french bob', 'high ponytail', 'messy crop', 'two block', 'curls', 'afro', 'headscarf', 'bald'];
 export const HAIRC = ['#3A3238', '#6A4A44', '#96694E', '#D9A566', '#F1D79C', '#E0716C', '#F3A9B7', '#C6B4E0', '#8FB8E0', '#9CCDB2', '#B9B6C2', '#F5EFE6'];
 export const SKIN = ['#FFF1E8', '#FBE3D0', '#F3CDB0', '#D9A27C', '#A8714F', '#7E5440', '#5C3B2E', '#E0605A', '#FFD751'];
 export const EXTRA = ['nothing', 'glasses', 'round glasses', 'freckles', 'blush', 'eyeliner', 'earrings', 'moustache', 'beanie', 'headphones'];
@@ -15,10 +15,16 @@ export const randomMe = (r = Math.random) => Object.fromEntries(Object.entries(L
 
 // A pose is mixed from parts: a body, two separate arms and a movement.
 // Arms are [elbow x, elbow y, hand x, hand y] on the right side; the left side is mirrored.
-const A = { down: [27, -48, 25, -35], up: [34, -62, 38, -80], mouth: [34, -58, 17, -72], eyes: [34, -62, 18, -84], front: [30, -46, 12, -42], wide: [32, -54, 45, -56], head: [44, -72, 33, -102], hip: [38, -48, 22, -35], ear: [40, -64, 31, -84], knee: [33, -42, 24, -24], around: [44, -60, 60, -50], pet: [36, -42, 47, -24], pull: [48, -74, 43, -103] };
+const A = { down: [27, -48, 25, -35], up: [34, -62, 38, -80], mouth: [34, -58, 17, -72], eyes: [34, -62, 18, -84], front: [30, -46, 12, -42], wide: [32, -54, 45, -56], head: [44, -72, 33, -102], hip: [38, -48, 22, -35], ear: [40, -64, 31, -84], knee: [33, -42, 24, -24], around: [44, -60, 60, -50], pet: [36, -42, 47, -24], pull: [48, -74, 43, -103], nose: [38, -56, 3, -79], reach: [34, -62, 57, -64], dip: [34, -54, 55, -45], low: [32, -46, 42, -33], cross: [6, -44, -27, -35], wing: [47, -60, 24, -42], point: [34, -74, 50, -106], tuck: [40, -66, 2, -86] };
 export const ARMS = Object.keys(A);
 export const BODIES = ['stand', 'squat', 'sit', 'sit_floor', 'kneel', 'lie', 'handstand', 'fly', 'crawl', 'lunge', 'split', 'plank', 'side_plank', 'bridge', 'teaser', 'legs_up', 'arabesque', 'tree', 'downdog', 'kick', 'fall'];
-export const MOVES = ['still', 'sway', 'bounce', 'shake', 'twerk', 'dougie', 'walk', 'run', 'jump', 'spin', 'pulse'];
+export const MOVES = ['still', 'sway', 'bounce', 'shake', 'twerk', 'dougie', 'scuba', 'macarena', 'robot', 'floss', 'dab', 'griddy', 'gangnam', 'chicken', 'disco', 'moonwalk', 'ballet', 'groove', 'walk', 'run', 'jump', 'spin', 'pulse'];
+// Each dance: the arms beat by beat as [left, right], seconds per beat, how the body goes, and whether the knees open and close.
+const DANCE = {
+  dougie: [[['head', 'low'], ['low', 'head']], .7, 'dg'], scuba: [[['nose', 'reach'], ['nose', 'dip']], .36, 'sb', 1], macarena: [[['reach', 'reach'], ['front', 'front'], ['head', 'head'], ['hip', 'hip']], .55, 'dg'], robot: [[['wide', 'up'], ['wide', 'down'], ['up', 'wide'], ['down', 'wide']], .5, 'rb'],
+  floss: [[['cross', 'low'], ['low', 'cross']], .3, 'fl'], dab: [[['tuck', 'point'], ['point', 'tuck']], .9, 'dg'], griddy: [[['low', 'low'], ['wing', 'wing'], ['low', 'low'], ['eyes', 'eyes']], .32, 'sb', 1], gangnam: [[['front', 'front'], ['front', 'point']], .8, 'jb'], chicken: [[['hip', 'hip'], ['wing', 'wing']], .25, 'sb', 1],
+  disco: [[['hip', 'point'], ['hip', 'cross']], .5, 'fl'], moonwalk: [[['down', 'head'], ['low', 'head']], .6, 'mw'], ballet: [[['up', 'up'], ['reach', 'reach']], 1.1, 'sp'], groove: [[['up', 'wide'], ['wide', 'up'], ['up', 'up'], ['low', 'low']], .45, 'sw'],
+};
 export const TRAVEL = ['none', 'forward', 'zigzag', 'across'];
 const TURN = { fall: [38, -26, -8], lie: [-90, 52, -24], handstand: [180, 0, -132], fly: [64, -46, -40], crawl: [80, -50, -22] };
 // Poses seen from the side, in floor coordinates: hip, torso angle, two legs [knee, foot] and two arms [elbow, hand].
@@ -51,7 +57,7 @@ const shapes = (v, n) => (Array.isArray(v) ? v : []).filter(x => typeof x === 's
 const paint = l => l.map(x => { const w = x.split(' '); return w[0] === 'e' ? E(w[1], w[2], Math.abs(w[3]), Math.abs(w[4]), w[5]) : w[0] === 'r' ? Q(w[1], w[2], Math.abs(w[3]), Math.abs(w[4]), w[6], Math.abs(w[5])) : w[0] === 'p' ? F(w.slice(2).join(' '), w[1]) : L(w.slice(3).join(' '), w[1], w[2]); }).join('');
 
 // Other names for drawings that are ready.
-const ALIAS = [[/\b(sword|foil|epee|sabre|saber|rapier)\b/, 'sword'], [/^(duvet|quilt|comforter)$/, 'blanket'], [/^(refrigerator|open fridge)$/, 'fridge'], [/^(yellow |school |city )?bus$/, 'bus'], [/snow ?man/, 'snowman'], [/^(present|gift box|presents)$/, 'gift'], [/shopping cart|^trolley$/, 'shopping_cart'], [/shooting star/, 'shooting_star'], [/shower ?head/, 'shower'], [/teddy|stuffed bear/, 'teddy'], [/birthday cake|cake with candles/, 'cake'], [/camp ?fire|bonfire/, 'campfire'], [/^(ice cream tub|tub of ice cream)$/, 'ice_cream_tub'], [/^ice cream( cone)?$/, 'ice_cream'], [/christmas tree/, 'christmas_tree'], [/^glass door$/, 'glass_door'], [/washing machine/, 'washing_machine'], [/burn(t|ed) toast/, 'burnt_toast'], [/dead plant|wilted plant/, 'dead_plant'], [/watering can/, 'watering_can'], [/^(lego|lego brick|brick)$/, 'lego'], [/pop ?corn/, 'popcorn'], [/^(television|tv)$/, 'tv'], [/^(playground )?swing$/, 'swing'], [/\bfart|\bgas cloud/, 'fart'], [/coaster.*(car|cart|train|seat)|roller ?coaster|^coaster$/, 'coaster_car'], [/tooth ?brush/, 'toothbrush'], [/charg(er|ing)/, 'charging_phone'], [/noodle|ramen|udon|spaghetti/, 'noodles'], [/homework|worksheet/, 'homework']];
+const ALIAS = [[/violin|fiddle|viola/, 'violin'], [/^(broom|broomstick|mop)$/, 'broom'], [/\b(sword|foil|epee|sabre|saber|rapier)\b/, 'sword'], [/^(duvet|quilt|comforter)$/, 'blanket'], [/^(refrigerator|open fridge)$/, 'fridge'], [/^(yellow |school |city )?bus$/, 'bus'], [/snow ?man/, 'snowman'], [/^(present|gift box|presents)$/, 'gift'], [/shopping cart|^trolley$/, 'shopping_cart'], [/shooting star/, 'shooting_star'], [/shower ?head/, 'shower'], [/teddy|stuffed bear/, 'teddy'], [/birthday cake|cake with candles/, 'cake'], [/camp ?fire|bonfire/, 'campfire'], [/^(ice cream tub|tub of ice cream)$/, 'ice_cream_tub'], [/^ice cream( cone)?$/, 'ice_cream'], [/christmas tree/, 'christmas_tree'], [/^glass door$/, 'glass_door'], [/washing machine/, 'washing_machine'], [/burn(t|ed) toast/, 'burnt_toast'], [/dead plant|wilted plant/, 'dead_plant'], [/watering can/, 'watering_can'], [/^(lego|lego brick|brick)$/, 'lego'], [/pop ?corn/, 'popcorn'], [/^(television|tv)$/, 'tv'], [/^(playground )?swing$/, 'swing'], [/\bfart|\bgas cloud/, 'fart'], [/coaster.*(car|cart|train|seat)|roller ?coaster|^coaster$/, 'coaster_car'], [/tooth ?brush/, 'toothbrush'], [/charg(er|ing)/, 'charging_phone'], [/noodle|ramen|udon|spaghetti/, 'noodles'], [/homework|worksheet/, 'homework']];
 const named = v => { const w = String(v ?? '').toLowerCase().trim(); return Object.hasOwn(LIB, w) ? w : ALIAS.find(([re]) => re.test(w))?.[1] || w; };
 // Never trust model output: everything becomes a known word, a hex color or a checked shape. Anything it did not draw is left out.
 export function clean(s = {}) {
@@ -61,7 +67,7 @@ export function clean(s = {}) {
   const things = (Array.isArray(s.things) ? s.things : []).map(t => ({ what: known(t?.what), at: pick(t?.at, AT, 'ground'), color: hex(t?.color, ''), flip: t?.flip === true, size: pick(t?.size, ['s', 'm', 'l'], 'm'), count: Math.min(12, Math.max(1, Math.round(Number(t?.count)) || 1)), top: known(t?.top) }))
     .filter(t => t.what && !seen.has(t.what) && seen.add(t.what)).slice(0, 5);
   const o = {
-    body: pick(s.body, BODIES, 'stand'), left: pick(s.left, ARMS, 'down'), right: pick(s.right, ARMS, 'down'), move: pick(s.move, MOVES, 'still'), air: s.air === true,
+    body: pick(s.body, BODIES, 'stand'), left: pick(s.left, ARMS, 'down'), right: pick(s.right, ARMS, 'down'), move: pick(s.move, MOVES, 'still'), steps: (Array.isArray(s.steps) ? s.steps : []).map(x => String(x).trim().split(/[ ,]+/)).filter(x => x.length === 2 && x.every(a => ARMS.includes(a))).map(x => x.join(' ')).slice(0, 4), air: s.air === true,
     place: pick(s.place, PLACES, 'nowhere'), costume: pick(s.costume, COSTUMES, 'none'), color: hex(s.color, '#F9C6BD'), hair: hex(s.hair, ''), hat: pick(s.hat, HATS, 'none'), face: pick(s.face, FACES, 'happy'), fx: pick(s.fx, FX, 'none'), travel: pick(s.travel, TRAVEL, 'none'), wall: soft(hex(s.wall, '')), floor: soft(hex(s.floor, '')), backdrop: shapes(s.backdrop, 40), sketches, things, thought: known(s.thought), cast: [],
   };
   // A card table is only for cards. Anything else set on it gets a plain one.
@@ -82,6 +88,7 @@ export function clean(s = {}) {
     if (['unicycle', 'chair', 'toilet', 'swing', 'slide', 'bus', 'train', 'car', 'shopping_cart'].includes(t.what) && t.at === 'under') o.body = 'sit';
     if (LIB[t.what]?.big || LIB[t.what]?.tall || LIB[t.what]?.hide) t.size = 'm';
     if (t.what === 'shower') t.at = 'above';
+    if (t.what === 'violin') { t.at = 'both_hands'; t.size = 'm'; t.count = 1; o.right = 'front'; }
     if (t.what === 'blanket') { t.at = 'over'; t.size = 'm'; t.count = 1; }
     if (t.what === 'book' && t.at === 'above' && o.face === 'sleepy') t.at = 'on_face';
     if (['moon', 'shooting_star'].includes(t.what)) { t.at = 'sky'; t.size = 'm'; }
@@ -89,6 +96,8 @@ export function clean(s = {}) {
     if (['lego', 'puddle'].includes(t.what) && t.at === 'ground' && t.count === 1) t.at = 'under';
     if (['tent', 'slide', 'swing'].includes(t.what) && t.at === 'in_front') t.at = 'under';
     if (t.what === 'skis') { t.at = 'under'; if (o.body === 'stand') o.body = 'squat'; }
+    // Only things that come in pairs go in each hand.
+    if (t.at === 'each_hand' && !['ski_pole', 'dumbbell', 'flag', 'balloon', 'sock', 'scissors'].includes(t.what) && !/pom|maraca|drumstick|chopstick|sparkler|pair|fan/.test(t.what)) { t.at = 'both_hands'; t.count = 1; }
     if (t.at === 'each_hand') for (const k of ['left', 'right']) if (['down', 'hip', 'knee', 'front'].includes(o[k])) o[k] = 'wide';
     if (t.what === 'bathtub' && t.at === 'under') o.body = 'stand';
     if (LIB[t.what]?.grip) for (const k of ['left', 'right']) if (t.at === k + '_hand' && ['down', 'hip', 'knee', 'front'].includes(o[k])) o[k] = 'wide';
@@ -102,7 +111,7 @@ export function clean(s = {}) {
   // The other people in the story. Each has a pose of their own.
   o.cast = (Array.isArray(s.cast) ? s.cast : []).slice(0, 3).map(q => {
     const k = clean({ ...q, sketches, cast: [] });
-    return { who: tidy(q?.who).slice(0, 30), side: pick(q?.side, SIDES, 'right'), far: pick(q?.far, FAR, 'near'), size: pick(q?.size, ['s', 'm', 'l'], 'm'), body: k.body, left: k.left, right: k.right, move: k.move, air: k.air, costume: k.costume, color: k.color, hat: k.hat, face: k.face, things: k.things.filter(t => !['ground', 'along', 'in_front'].includes(t.at)) };
+    return { who: tidy(q?.who).slice(0, 30), side: pick(q?.side, SIDES, 'right'), far: pick(q?.far, FAR, 'near'), size: pick(q?.size, ['s', 'm', 'l'], 'm'), body: k.body, left: k.left, right: k.right, move: k.move, steps: k.steps, air: k.air, costume: k.costume, color: k.color, hat: k.hat, face: k.face, things: k.things.filter(t => !['ground', 'along', 'in_front'].includes(t.at)) };
   });
   return o;
 }
@@ -149,11 +158,11 @@ const HD = [
   h => [many(9, i => L(`M${-32 + i * 8}-90Q${-39 + i * 9.700}-64 ${-36 + i * 9}-${34 + i % 3 * 5}`, i % 2 ? dark(h, .12) : h, 7)), MID(h) + L('M-20-107Q-30-96-33-62M20-107Q30-96 33-62', dark(h, .12), 6)],
   h => ['', F('M-30.500-78C-32-98-16-103.500 0-103.500C16-103.500 32-98 30.500-78C25-92 13-97 0-97C-13-97-25-92-30.500-78Z', h)],
   h => [E(0, -77, 38, 36, h) + F('M-34-64C-34-46-26-40-20-36H20C26-40 34-46 34-64Z', h), F('M0-108C-26-108-37-94-36-74C-35-54-22-42-4-42Q14-38 22-44C32-50 36-60 36-74C37-94 26-108 0-108ZM0-99C16-99 26-90 26-75C26-60 14-51 0-51C-14-51-26-60-26-75C-26-90-16-99 0-99Z', h, 'fill-rule="evenodd"') + L('M-24-56Q0-40 26-52', dark(h), 2)],
-  () => ['', ''],
+  () => ['', L('M-14-95Q-8-99-2-100', '#FFFFFFA0', 3.5)],
   (h, c) => [L('M-13-100Q-17-122-15-138M13-100Q16-117 25-123Q34-124 34-111', c, 17) + L('M-14-108Q-16-122-15-135M14-108Q18-116 25-120', '#FFFFFF90', 7) + E(0, -79, 35, 31, c), F('M-27-78C-27-96-14-101 0-101C14-101 27-96 27-78C22-88 14-91 6-91C-4-86-18-86-27-78Z', h)],
 ];
 const ALLHAIR = ['wolf cut', 'long with bangs', 'waves', 'french bob', 'lob', 'half up', 'claw clip', 'high ponytail', 'two loose braids', 'pixie', 'messy crop', 'side part', 'two block', 'mullet', 'curls', 'afro', 'afro puffs', 'locs', 'buzz cut', 'headscarf', 'bald', 'bunny hood'];
-const HOOD = ALLHAIR.indexOf('bunny hood'), SCARF = HAIR.indexOf('headscarf'), hairOf = m => HD[ALLHAIR.indexOf(HAIR[m.h])];
+const HOOD = ALLHAIR.indexOf('bunny hood'), SCARF = HAIR.indexOf('headscarf'), BALD = HAIR.indexOf('bald'), hairOf = m => HD[ALLHAIR.indexOf(HAIR[m.h])];
 // The lower half goes with the chosen color.
 const lower = m => m.o === 1 ? dark(COLORS[m.c], .1) : m.o === 2 ? (COLORS[m.c] === '#45424F' ? '#B7B4C0' : '#45424F') : ['#6488C6', '#A9CFE8'].includes(COLORS[m.c]) ? '#F6E6C8' : '#6488C6';
 
@@ -300,6 +309,8 @@ const LIB = {
   lego: { h: 26, seat: 24, c: '#E0605A', d: c => Q(-26, -20, 52, 20, c, 2) + [-17, 0, 17].map(x => Q(x - 6, -26, 12, 7, dark(c, .08), 2)).join('') + Q(-26, -20, 52, 5, '#FFFFFF40') },
   moon: { h: 56, c: '#FBE9A8', d: c => E(0, -28, 28, 28, c) + E(-9, -36, 6, 5, dark(c, .1)) + E(10, -22, 8, 7, dark(c, .1)) + E(-8, -14, 4, 3.5, dark(c, .1)) },
   blanket: { h: 60, c: '#A9CFE8', d: c => F('M-37-50Q0-58 37-50L43 2Q0 10-43 2Z', c) + F('M-37-50Q0-58 37-50L38-39Q0-47-38-39Z', '#FFFFFF') + [[-20, -26], [6, -30], [26, -18], [-8, -10], [16, -4], [-28, -6]].map(([x, y]) => E(x, y, 3.2, 3.2, '#FFFFFFB0')).join('') },
+  violin: { h: 60, c: '#B9703F', d: c => L('M-2-30L-46-50', '#5E4A3A', 6) + E(-48, -52, 5, 4, '#5E4A3A') + `<g transform="rotate(-66 4 -26)">${E(4, -12, 17, 15, c) + E(4, -34, 14, 13, c) + E(-10, -24, 5, 5, dark(c)) + E(18, -24, 5, 5, dark(c)) + L('M1-52V-6M7-52V-6', '#F3DFC4', 1.4)}</g>` + L('M-34-4L22-62', '#8C5E48', 3.4) + L('M-32-1L24-59', '#F3EFE6', 1.6) },
+  broom: { grip: 1, h: 90, c: '#E6BE62', d: c => L('M-8-34L22 34', '#A9795A', 5) + F('M14 30L30 24L46 52L14 60Z', c) + L('M22 32L24 56M28 30L36 54', dark(c), 2) + L('M14 31L31 24', '#EC7F79', 5) },
   sword: { grip: 1, h: 90, c: '#AEB9CC', d: c => L('M6-4L92-34', c, 3.6) + E(93, -34, 3.4, 3.4, '#EC7F79') + E(9, -5, 6, 11, '#F1C66A') + L('M-8 1L6-4', '#5E5A78', 6) },
   spider: { h: 40, c: '#5E5A78', d: c => L('M-8-18Q-24-34-34-14M-8-15Q-22-22-28-2M8-18Q24-34 34-14M8-15Q22-22 28-2M-9-20Q-20-42-32-32M9-20Q20-42 32-32', c, 3) + E(0, -18, 15, 14, c) + E(-5, -21, 4, 4.5, '#FFFFFF') + E(5, -21, 4, 4.5, '#FFFFFF') + E(-4, -20, 1.8, 2, K) + E(4, -20, 1.8, 2, K) },
   bee: { h: 34, c: '#F7D056', d: c => E(-5, -28, 8, 11, '#FFFFFF') + E(8, -28, 8, 11, '#FFFFFF') + E(0, -14, 18, 12, c) + L('M-5-24V-4M4-25V-3', '#5E4A3A', 5) + E(-13, -16, 2, 2.4, K) + F('M17-14l9-2-8-4z', '#5E4A3A') },
@@ -366,6 +377,7 @@ function solo(look, s) {
   const skin = SKIN[m.s], hair = s.hair || HAIRC[m.hc], c = own ? COLORS[m.c] : s.color, hood = cs === 'animal' || bunny, face = s.face, at = k => s.things.filter(t => t.at === k);
   const out = clothes(bunny ? 'animal' : own ? fit : cs, c, own ? bottom : 0, bc, skin, ['walk', 'run'].includes(s.move) ? 'step' : s.body), leg = out.leg, body = out.svg, shoe = bunny || cs === 'animal' ? c : out.smart ? '#45424F' : '#FFFFFF', shoeAt = (x, y) => E(x, y, 10.5, 6, shoe) + (shoe === '#FFFFFF' ? L(`M${x - 8} ${y + 4.5}H${x + 8}`, '#CFC8D6', 2.4) : '');
   let [bk, fr] = (hood ? HD[HOOD] : hairOf(m))(hair, c);
+  if (hood && m.h === BALD) fr = '';
   if (cs === 'animal') bk = E(-25, -106, 12, 12, c) + E(25, -106, 12, 12, c) + E(-25, -106, 6, 6, '#FFFFFF90') + E(25, -106, 6, 6, '#FFFFFF90') + E(0, -79, 35, 31, c);
   // Arms: skin underneath, with a short sleeve over the first part or a long one over all of it.
   const sleeved = (x0, y0, a, b, x, y) => { const mx = t => (1 - t) ** 2 * x0 + 2 * t * (1 - t) * a + t * t * x, my = t => (1 - t) ** 2 * y0 + 2 * t * (1 - t) * b + t * t * y; return (out.sleeve === 'long' ? L(`M${x0} ${y0}Q${a} ${b} ${x} ${y}`, out.arms, 11) : L(`M${x0} ${y0}Q${a} ${b} ${x} ${y}`, skin, 9) + ({ short: 12, wide: 16, puff: 17 }[out.sleeve] ? L(`M${x0} ${y0}L${mx(out.sleeve === 'wide' ? .5 : .3).toFixed(1)} ${my(out.sleeve === 'wide' ? .5 : .3).toFixed(1)}`, out.arms, { short: 12, wide: 16, puff: 17 }[out.sleeve]) : '')) + E(x, y - 1, 5.5, 5.5, skin); };
@@ -385,17 +397,22 @@ function solo(look, s) {
   // Something held to the mouth stays beside the face, so the face is not covered.
   const hand = (k, d) => { const w = s[k.split('_')[0]], [, , x, y] = A[w], eat = w === 'mouth', tuft = w === 'pull' ? `<g transform="translate(${d * x} ${y})">${L(`M${-d * 20} 6Q${-d * 10}-8 0 0M${-d * 22}-2Q${-d * 10}-14 0-2M0-2L${d * 5}-17M${d}-1L${d * 13}-12M0-1L${-d * 3}-16M${d * 2} 0L${d * 15}-3`, dark(hair, .08), 3) + E(0, 0, 5.5, 5.5, skin)}</g>` : ''; return tuft + [...at(k), ...at('each_hand')].map(t => t.what === 'toothbrush' && eat ? `<g transform="translate(${d * 22} -73) scale(${d * 1.15} 1.15)">${LIB.toothbrush.d(t.color ? dark(t.color, .25) : LIB.toothbrush.c)}</g>` + E(-6, -72, 4, 3.5, '#FFFFFF') + E(0, -70, 5, 4, '#FFFFFF') + E(6, -72, 4, 3.5, '#FFFFFF') + E(2, -66, 3, 3, '#FFFFFF') + E(d * 22, -73, 5.5, 5.5, skin) : LIB[t.what]?.grip ? `<g transform="translate(${d * x} ${y}) scale(${d} 1)">${thing(s, { ...t, size: 'm' }, 0, 0, 64, true)}</g>` : bunch(s, eat && t.size === 'l' || t.size === 's' ? { ...t, size: 'm' } : t, d * (x + (LIB[t.what]?.grip ? 0 : eat && LIB[t.what] ? 18 : eat ? 14 : 5)), y, 64, true)).join(''); };
   const tr0 = s.body === 'lie';
-  const mid = at('both_hands').map(t => bunch(s, t, 0, s.right === 'up' ? -132 : s.right === 'mouth' ? -66 : ride ? -56 : LIB[t.what] ? -33 : -42, 66, true)).join('');
+  const mid = at('both_hands').map(t => bunch(s, t, 0, s.right === 'up' ? -132 : s.right === 'mouth' ? -66 : ride || t.what === 'violin' ? -56 : LIB[t.what] ? -33 : -42, 66, true)).join('');
   const back = at('on_back').map(t => thing(s, t, 0, -8, 60)).join(''), over = at('above').map(t => t.what === 'parachute' ? thing(s, { ...t, size: 'm' }, 0, 0, 1) : bunch(s, { ...t, size: t.size === 's' ? 'm' : t.size }, tr0 ? -28 : 0, tr0 ? -74 - lift(s) : t.what === 'shower' ? -124 : -132, 84)).join(''), hd = at('on_head').map(t => bunch(s, t, 0, -119, 40, false, true)).join('');
   // A thing on the face lies right on it, and turns with the head. An open book lies there face down.
   const mask = at('on_face').map(t => t.what === 'book' ? `<g transform="translate(0 -84)">${F('M-37-24Q-18-31 0-24Q18-31 37-24V24Q18 17 0 24Q-18 17-37 24Z', '#FFFFFF') + F('M-39-27Q-19-34 0-27Q19-34 39-27V19Q19 12 0 19Q-19 12-39 19Z', t.color ? dark(t.color, .12) : '#6FA9D8') + L('M0-27V19', '#FFFFFF90', 3) + Q(-30, -14, 20, 4, '#FFFFFFC0', 2) + Q(-26, -6, 12, 4, '#FFFFFFC0', 2)}</g>` : thing(s, { ...t, size: t.size === 's' ? 'm' : t.size }, 0, -84, 58, true)).join('');
   const sheet = at('over').map(t => LIB[t.what] ? LIB[t.what].d(t.color || LIB[t.what].c) : thing(s, t, 0, 4, 80)).join('') || (s.body === 'lie' && face === 'sleepy' && under(s)?.what === 'bed' ? LIB.blanket.d(under(s).color || LIB.blanket.c) : '');
   const hips = s.move === 'twerk', low = { squat: 5, sit_floor: 4, kneel: 7 }[s.body] || 0, drop = `<g transform="translate(0 ${low})">`;
-  const scalp = hood || m.h === SCARF ? '' : E(0, -81, 31.5, 28, hair), behind = `<g transform="translate(0 -10)">${bk}${scalp}</g>`;
+  const scalp = hood || m.h === SCARF || m.h === BALD ? '' : E(0, -81, 31.5, 28, hair), behind = `<g transform="translate(0 -10)">${bk}${scalp}</g>`;
   // What the hands are busy with keeps moving.
   const busy = (k, svg) => { const d = k === 'left' ? 'l' : 'r', a = at(k + '_hand').some(t => t.what === 'toothbrush') ? 'br' : s[k] === 'pull' ? 'pl ' + d : ['mouth', 'eyes'].includes(s[k]) ? 'ea' : ''; return a && svg ? `<g class="${a}">${svg}</g>` : svg; };
+  // A dance changes its arms on every beat, like a gif. A hand that holds something keeps holding it.
+  const dance = !RIG[s.body] && !TURN[s.body] ? s.steps.length > 1 && !(s.move in DANCE && s.move !== 'groove') ? [s.steps.map(x => x.split(' ')), .5, 'dg'] : DANCE[s.move] : 0;
+  const beat = (l, t) => l.map((svg, i) => `<g class="f${l.length}" style="animation-duration:${(l.length * t).toFixed(2)}s;animation-delay:-${((l.length - i) * t).toFixed(2)}s"${i ? ' visibility="hidden"' : ''}>${svg}</g>`).join('');
+  const holds = k => at(k + '_hand').length || at('both_hands').length || at('each_hand').length, arms = dance ? beat(dance[0].map(([l, q]) => arm(holds('left') ? s.left : l, -1) + arm(holds('right') ? s.right : q, 1)), dance[1]) : busy('left', arm(s.left, -1)) + busy('right', arm(s.right, 1));
+  const open = both(d => L(`M${d * 8}-22L${d * 24}-18L${d * 17}-6`, leg, 12) + shoeAt(d * 20, -3)), stand = dance?.[3] && s.body === 'stand' ? beat([open, legs], dance[1]) : legs;
   // For twerking only the hips move, so the legs and head stay put.
-  const core = `${back}${sat ? '' : legs}${drop}${behind}${hips ? `<g class="tw">${body}</g>` : body}${sat ? legs : ''}${head}${sheet && !(s.left === 'down' && s.right === 'down') ? sheet : ''}${busy('left', arm(s.left, -1))}${busy('right', arm(s.right, 1))}${busy('left', hand('left_hand', -1))}${sheet && s.left === 'down' && s.right === 'down' ? sheet : ''}${busy('right', hand('right_hand', 1))}${mid}${hd}${mask}</g>`;
+  const core = `${back}${sat ? '' : stand}${drop}${behind}${hips ? `<g class="tw">${body}</g>` : body}${sat ? legs : ''}${head}${sheet && !(s.left === 'down' && s.right === 'down') ? sheet : ''}${arms}${busy('left', hand('left_hand', -1))}${sheet && s.left === 'down' && s.right === 'down' ? sheet : ''}${busy('right', hand('right_hand', 1))}${mid}${hd}${mask}</g>`;
   // Side poses: legs and arms are placed on the floor plan, the torso and head turn around the hip.
   const rg = RIG[s.body]; let side = '';
   if (rg) {
@@ -406,7 +423,7 @@ function solo(look, s) {
     const la = (k, d) => { const w = rg.up && ['down', 'front'].includes(s[k]) && !at(k + '_hand').length ? rg.up : s[k]; return arm(w, d); };
     side = `${lg(0)}${free('left') ? fa(0, -1) : ''}<g transform="translate(${hx} ${hy}) rotate(${rg.a}) translate(0 20)">${back}<g transform="rotate(${-rg.a * .7} 0 -84)">${behind}</g>${hips ? `<g class="tw">${body}</g>` : body}<g transform="rotate(${-rg.a * .7} 0 -84)">${head}${hd}</g>${free('left') ? '' : la('left', -1)}${free('right') ? '' : la('right', 1)}${hand('left_hand', -1)}${hand('right_hand', 1)}${mid}</g>${lg(1)}${free('right') ? fa(1, 1) : ''}`;
   }
-  const cls = { sway: 'sw', bounce: 'sb', shake: 'rn', dougie: 'dg', walk: 'sw', run: 'rn', jump: 'jp', spin: 'sp', pulse: rg ? '' : 'sb' }[s.move] || '', tr = TURN[s.body];
+  const cls = dance ? dance[2] : { sway: 'sw', bounce: 'sb', shake: 'rn', walk: 'sw', run: 'rn', jump: 'jp', spin: 'sp', pulse: rg ? '' : 'sb' }[s.move] || '', tr = TURN[s.body];
   const posed = `<g class="${cls || (hips ? '' : 'id')}" style="animation-delay:-${((m.h * 7 + m.c * 3 + m.hc) % 11) / 5}s">${side || core}</g>`, placed = `<g transform="translate(0 ${-(sat ? up - 15 : up)})">${tr ? `<g transform="translate(${tr[1]} ${tr[2]}) rotate(${tr[0]})">${posed}</g>` : posed}</g>`;
   const puffs = at('behind').map(t => `<g transform="translate(${tr ? -64 : -46} ${-20 - (tr ? 0 : up)})"><g class="pf">${thing(s, t, 0, 10, 50)}</g></g>`).join('');
   const zs = face === 'sleepy' ? `<g transform="translate(${tr ? -14 : 30} ${tr ? -58 - up : -112 - up})">${[[0, 0, 1], [13, -13, 1.35], [30, -30, 1.8]].map(([x, y, k], i) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="up" style="animation-delay:-${i * .5}s">${L('M-3-3H3L-3 4H3', '#7D77A8', 2.2)}</g></g>`).join('')}</g>` : '';
@@ -466,7 +483,7 @@ const apart = (a, b) => { const [r1, g1, b1] = rgb(a), [r2, g2, b2] = rgb(b), m 
 // The color that fills most of a drawing.
 const main = k => k.shapes.map(x => x.split(' ')).filter(w => w[0] === 'e' || w[0] === 'r').map(w => [Math.abs(w[3] * w[4]) * (w[0] === 'e' ? 3 : 1), w.at(-1)]).sort((a, b) => b[0] - a[0])[0]?.[1];
 export function page(look, s) {
-  const m = cleanMe(look), own = s.costume === 'none', l = [own && m.o === 4 ? '' : HAIRC[m.hc], SKIN[m.s], own ? COLORS[m.c] : s.color, own && m.o < 3 ? lower(m) : ''].filter(Boolean);
+  const m = cleanMe(look), own = s.costume === 'none', l = [own && m.o === 4 || m.h === BALD ? '' : HAIRC[m.hc], SKIN[m.s], own ? COLORS[m.c] : s.color, own && m.o < 3 ? lower(m) : ''].filter(Boolean);
   // Clouds, brushes and other props have to stand out as well.
   const props = [...s.things, ...s.cast.flatMap(q => q.things)].map(t => { const k = s.sketches.find(q => q.name === t.what); return k ? main(k) : LIB[t.what] ? t.color || LIB[t.what].c : ''; }).filter(Boolean);
   // Yellow skin never gets a yellow page, and red skin never gets a pink one.
@@ -482,9 +499,9 @@ const track = (y, k, H) => many(7, i => L(`M${i * 100} ${y + 8 * k}V${H + 9}`, '
 // A drawing by the AI that nearly has the color of the page gets a thin edge.
 const edges = (s, l) => s.sketches.forEach(k => { const c = main(k); k.edge = c && Math.min(...l.map(q => apart(q, c))) < 70; });
 export function draw(raw, me, people = [], { H = 330, label = '' } = {}) {
-  const s = clean(raw), [a0, b0, f, more] = BG[s.place], auto = s.place === 'nowhere' && !s.wall && !s.backdrop.length && page(me || people[0]?.me, s), a = auto || s.wall || a0, b = auto || s.floor || (s.wall && s.place === 'nowhere' ? s.wall : b0), g = Math.round(H * .5), n = people.length, _ = edges(s, [a, b]), { tall, wide } = size(s), step = Math.min(112 * wide, 232 / Math.max(1, Math.ceil(n / 2))), few = n <= 4 && me ? Math.min(1, step / (100 * wide)) : 1, big = me ? Math.min(n ? 1.08 * few : 1.8, (H - 34) / tall, 5.6 / wide) : 0;
-  const z = Math.min(n <= 4 ? few : (n <= 14 ? .8 : n <= 45 ? .6 : n <= 100 ? .46 : .37) / Math.max(1, wide / 1.7) ** .8, (H - 60) / tall), spots = [];
-  if (n <= 4 && me) people.forEach((_, i) => spots.push([300 + (i % 2 ? 1 : -1) * step * (1 + (i >> 1)), H - 34]));
+  const s = clean(raw), [a0, b0, f, more] = BG[s.place], auto = s.place === 'nowhere' && !s.wall && !s.backdrop.length && page(me || people[0]?.me, s), a = auto || s.wall || a0, b = auto || s.floor || (s.wall && s.place === 'nowhere' ? s.wall : b0), g = Math.round(H * .5), n = people.length, _ = edges(s, [a, b]), { tall, wide } = size(s), step = Math.min(112 * wide, 580 / (n + 1)), few = n <= 4 && me ? Math.min(1, step / (100 * wide)) : 1, big = me ? Math.min(n ? 1.08 * few : 1.8, (H - 34) / tall, 5.6 / wide) : 0;
+  const z = Math.min(n <= 4 ? few : (n <= 14 ? .8 : n <= 45 ? .6 : n <= 100 ? .46 : .37) / Math.max(1, wide / 1.7) ** .8, (H - 60) / tall), spots = [], mx = 300 + (n <= 4 && n % 2 ? step / 2 : 0);
+  if (n <= 4 && me) people.forEach((_, i) => spots.push([mx + (i % 2 ? 1 : -1) * step * (1 + (i >> 1)), H - 34]));
   else {
     // Fill the front rows first, and squeeze the rows so the place behind stays visible.
     const per = Math.max(1, Math.min(n, Math.floor(570 / ((n > 45 ? 58 : 78) * z * wide)))), rows = Math.ceil(n / per), y0 = H - (me ? 92 : 30), gap = Math.min(62 * z, (y0 - g * .5 - 120 * z) / Math.max(1, rows - 1)), first = n - per * (rows - 1);
@@ -501,7 +518,7 @@ export function draw(raw, me, people = [], { H = 330, label = '' } = {}) {
   const rails = under(s)?.what === 'coaster_car' ? [...new Set(spots.map(p => Math.round(p[1])))].map(y => track(y, z, H)).join('') + (me ? track(H - 18, big, H) : '') : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ${H}" style="--z:${n > 4 ? 45 : n ? 60 : 95}px" role="group" aria-label="${esc(label || 'the scene')}">${tints && `<defs>${tints}</defs>`}${Q(0, 0, W, H, a)}${f(g)}${Q(0, g, W, H - g, b)}${more ? more(g, H) : ''}${s.backdrop.length ? `<g transform="translate(0 ${g})">${paint(s.backdrop)}</g>` : ''}${s.fx === 'fireworks' ? bursts(g) : ''}${s.things.filter(t => t.at === 'sky').map((t, i) => thing(s, { ...t, live: 1 }, 480 - i * 330, 96, 72)).join('')}${route}${rails}`
     + (s.fx === 'rain' ? many(34, i => `<g class="fall" style="animation-delay:-${i * 37 % 100 / 100}s">${L(`M${(i * 83 + 20) % W} ${(i * 47) % g + 4}l-4 12`, '#8FBBD8', 4)}</g>`) : s.fx === 'snow' ? many(34, i => `<g class="fall slow" style="animation-delay:-${i * 37 % 100 / 40}s">${E((i * 83 + 20) % W, (i * 47) % g + 4, 4, 4, '#FFFFFF')}</g>`) : '')
-    + people.map((q, i) => who(i, ...spots[i], z, q.me, q.text)).join('') + (me ? who(-1, 300, H - 18, big, me, '') : '') + ground.map((q, i) => { const p = i >> 1, d = i % 2 ? 1 : -1, far = LIB[q.what]?.big ? 74 : 0; return n ? thing(s, q, 300 + d * (252 - p * 58), H - 10 - p % 2 * 8, 58) : `<g transform="translate(${300 + d * (ground.length > 3 ? 104 + p * 66 : 122 + far + p * 84)} ${H - 14 - p % 2 * 30}) scale(${LIB[q.what]?.big ? .8 : LIB[q.what]?.tall ? 1.1 : ground.length > 3 ? 1.4 : 1.8})">${thing(s, q, 0, 0, 66)}</g>`; }).join('')
+    + people.map((q, i) => who(i, ...spots[i], z, q.me, q.text)).join('') + (me ? who(-1, mx, H - 18, big, me, '') : '') + ground.map((q, i) => { const p = i >> 1, d = i % 2 ? 1 : -1, far = LIB[q.what]?.big ? 74 : 0; return n ? thing(s, q, 300 + d * (252 - p * 58), H - 10 - p % 2 * 8, 58) : `<g transform="translate(${300 + d * (ground.length > 3 ? 104 + p * 66 : 122 + far + p * 84)} ${H - 14 - p % 2 * 30}) scale(${LIB[q.what]?.big ? .8 : LIB[q.what]?.tall ? 1.1 : ground.length > 3 ? 1.4 : 1.8})">${thing(s, q, 0, 0, 66)}</g>`; }).join('')
     + (FXG[s.fx] ? many(11, i => `<g transform="translate(${30 + (i * 137) % 540} ${26 + (i * 61) % (g - 30)}) scale(${.8 + i % 3 * .25})"><g class="up" style="animation-delay:-${i * .4}s">${FXG[s.fx](i)}</g></g>`) : '') + '</svg>';
 }
 
@@ -532,7 +549,8 @@ wall, floor: #rrggbb pastels to recolor the back and the floor (night, sunset), 
 backdrop: [] when the place already shows everything. Otherwise your own drawing of what is behind them, as shape lines (below). x runs 0 to 600, the horizon is y 0 and the top is y -165. Leave the middle calm, since the people stand there
 body: one of ${BODIES.join(', ')}. sit = on a chair or on whatever is "under". squat = knees bent, also for skiing and twerking. plank, side_plank, bridge, teaser (a V on the floor), legs_up, downdog, split, fall = losing their balance: tripping, slipping, falling off, walking into something. lunge, tree, arabesque and kick are for exercise, yoga, pilates, ballet and martial arts
 left, right: what each arm does, each one of ${ARMS.join(', ')}. mouth = eating, drinking or singing. ear = on the phone or screaming. eyes = crying. front = holding something at the chest. pull = pulling out their own hair. knee = hands on knees. down lets exercise poses place the arms themselves
-move: one of ${MOVES.join(', ')}. pulse = repeating an exercise
+move: one of ${MOVES.join(', ')}. pulse = repeating an exercise. Every dance has its own arms and body already, so for a named dance just pick its move: dougie, scuba (the scuba dance), twerk, macarena, robot, floss, dab, griddy, gangnam (gangnam style), chicken (chicken dance), disco, moonwalk, ballet. groove = dancing with no name. Two different dances are two different deeds
+steps: only for a named dance that is not in that list: move groove, and its 2 to 4 most typical beats, each as "left right" with two of the arm words, such as ["up hip","hip up"]. Otherwise []
 travel: one of ${TRAVEL.join(', ')}. zigzag = weaving left and right down a route. forward = going along a road or trail. across = from one side to the other
 air: true if they are off the ground in the sky (falling, flying, parachuting)
 costume: one of ${COSTUMES.join(', ')}. none unless the text says what is worn. dress = any plain dress, gown = wedding or ball gown, animal = animal or mascot costume
@@ -593,6 +611,8 @@ export const NO = {
   private: 'we can\'t do this one because it has someone\'s phone number or address in it', nonsense: 'there\'s nothing to do in that. start with a verb',
   self_harm: 'we can\'t do this one because it\'s about hurting yourself. if any part of it is real, please talk to someone you trust or a crisis line near you: findahelpline.com',
 };
+// Things the AI named but never drew.
+export const undrawn = s => { const l = (Array.isArray(s?.sketches) ? s.sketches : []).filter(k => shapes(k?.shapes, 24).length).map(k => named(k.name)); return [...new Set([...(s?.things || []), ...(s?.cast || []).flatMap(q => q?.things || [])].flatMap(t => [t?.what, t?.top]).concat(s?.thought).filter(v => v && !/^none$/i.test(v)).map(named))].filter(w => !Object.hasOwn(LIB, w) && !l.includes(w)).slice(0, 4); };
 // A ready place keeps its own colors unless the sentence is about the time of day. A simpler AI also may not scribble on it.
 export function settle(scene, core, simple) {
   const light = /night|sunset|sunrise|dusk|dawn|evening|dark|\bmoon|\bstars?\b/i.test(core);
@@ -605,7 +625,7 @@ export const publicText = (text, shown) => { const a = tidy(shown).slice(0, MAX 
 // Every character except the spaces.
 export const letters = t => [...tidy(t).replace(/ /g, '')].length;
 // Goes up when the drawings get better, so old deeds are drawn again the next time someone does them.
-export const VERSION = 5;
+export const VERSION = 6;
 // A short first is the real achievement, so only a short one mentions its length.
 export function verdict({ before, again, others }, text = '') {
   const n = letters(text), short = n > 0 && n <= 15 ? `in only ${n} letters` : '';
