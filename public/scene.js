@@ -82,12 +82,15 @@ export function clean(s = {}) {
   // Small things in front of someone need a table to lie on.
   const small = t => t.at === 'in_front' && LIB[t.what] && !LIB[t.what].seat && !PETS.includes(t.what) && LIB[t.what].h < 60;
   if (things.some(small) && things.filter(t => t.at === 'in_front' && !PETS.includes(t.what)).every(small)) { const [q, ...more] = things.filter(small); more.forEach(t => t.at = 'ground'); things[things.indexOf(q)] = { what: 'table', at: 'in_front', color: '', flip: false, size: 'm', count: 1, top: q.what }; }
+  // The violin comes with its bow.
+  if (things.some(t => t.what === 'violin')) { const i = things.findIndex(t => /\bbow\b/.test(t.what)); if (i >= 0) things.splice(i, 1); }
   // Things that only make sense one way.
   for (const t of things) {
     if (t.what === 'parachute') { t.at = 'above'; o.air = true; for (const k of ['left', 'right']) if (['down', 'hip'].includes(o[k]) && o.move !== 'twerk') o[k] = 'up'; }
     if (['unicycle', 'chair', 'toilet', 'swing', 'slide', 'bus', 'train', 'car', 'shopping_cart'].includes(t.what) && t.at === 'under') o.body = 'sit';
     if (LIB[t.what]?.big || LIB[t.what]?.tall || LIB[t.what]?.hide) t.size = 'm';
     if (t.what === 'shower') t.at = 'above';
+    if (t.what === 'broom') { t.at = 'right_hand'; t.count = 1; o.right = 'wide'; }
     if (t.what === 'violin') { t.at = 'both_hands'; t.size = 'm'; t.count = 1; o.right = 'front'; }
     if (t.what === 'blanket') { t.at = 'over'; t.size = 'm'; t.count = 1; }
     if (t.what === 'book' && t.at === 'above' && o.face === 'sleepy') t.at = 'on_face';
