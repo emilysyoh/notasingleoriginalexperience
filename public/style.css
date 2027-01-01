@@ -10,7 +10,7 @@ button{font-size:17px;padding:6px 14px}a{color:#00e}
 .who{cursor:pointer;outline:0}.who:focus-visible{outline:3px solid #00e}
 #say{position:absolute;background:#fff;border:1px solid #000;padding:5px 9px;font-size:15px;max-width:240px;overflow-wrap:anywhere;transform:translate(-50%,-100%);pointer-events:none;z-index:2}
 #line{font-size:19px}
-#name{margin:0 0 18px}
+#name{margin:0 0 22px;font-weight:bold;font-size:clamp(17px,5vw,26px);line-height:1.2;letter-spacing:-.02em;white-space:nowrap}#name svg{height:1.14em;width:auto;vertical-align:-.1em;margin:0 -.02em 0 .02em}
 #maker>svg{position:sticky;top:8px}
 #maker{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 14px;align-items:start}
 #maker>svg{width:110px}

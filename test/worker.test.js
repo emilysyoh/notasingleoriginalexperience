@@ -56,11 +56,11 @@ test('the list hides hidden deeds', async () => {
   assert.equal((await worker.fetch(new Request('https://x/api/deed?id=2'), w.env)).status, 404);
 });
 test('scenes are safe and complete', () => {
-  const s = clean({ color: 'red;', place: '"><img>', things: [{ what: '<script>' }, { what: '🦆', at: 'x', color: 'url(#a)' }, { what: '🦆' }, { what: 'constructor' }] }); assert.deepEqual(s.things, [{ what: '🦆', at: 'ground', color: '', flip: false, size: 'm', count: 1, top: '' }]);
+  const s = clean({ color: 'red;', place: '"><img>', things: [{ what: '<script>' }, { what: 'bird', at: 'x', color: 'url(#a)' }, { what: 'bird' }, { what: '🦆' }, { what: 'constructor' }] }); assert.deepEqual(s.things, [{ what: 'bird', at: 'ground', color: '', flip: false, size: 'm', count: 1, top: '' }]);
   assert.equal(clean({ body: 'sit' }).things[0].what, 'chair'); assert.equal(clean({ things: [{ what: 'unicycle', at: 'under' }] }).body, 'sit'); assert.equal(clean({ things: [{ what: 'parachute' }] }).air, true);
   const crowd = [{ me: randomMe(), text: 'x' }], ok = o => assert.doesNotMatch(draw(o, randomMe(), crowd), /undefined|NaN/, JSON.stringify(o));
   for (const [k, l] of Object.entries({ body: BODIES, left: ARMS, right: ARMS, move: MOVES, travel: TRAVEL, place: PLACES, costume: COSTUMES, hat: HATS, face: FACES, fx: FX })) for (const v of l) ok({ [k]: v });
-  for (const what of [...THINGS, '🍕']) for (const at of AT) ok({ things: [{ what, at, color: '#ff0000', flip: true, size: 'l', top: 'mold' }] });
+  for (const what of THINGS) for (const at of AT) ok({ things: [{ what, at, color: '#ff0000', flip: true, size: 'l', top: 'mold' }] });
   const d = clean({ backdrop: ['e 1 2 3 4 #ffffff', 'e 1 2 3 4 url(#x)', 'p #ffffff M0 0L1 1Z"/><script>', 'l #ffffff 3 M0 0L9 9', 7], sketches: [{ name: 'Tractor', seat: 400, shapes: ['r 0 -9 9 9 1 #ffffff'] }, { name: '<b>', shapes: ['r 0 -9 9 9 1 #ffffff'] }], things: [{ what: 'tractor', at: 'under' }] });
   assert.deepEqual(d.backdrop, ['e 1 2 3 4 #ffffff', 'l #ffffff 3 M0 0L9 9']); assert.equal(d.sketches.length, 1); assert.equal(d.things[0].what, 'tractor'); assert.deepEqual(clean(d), d); ok(d);
   const c = clean({ thought: 'broken_heart', cast: [{ who: '<b>ex', side: 'left', far: 'touching', left: 'around', things: [{ what: 'suitcase', at: 'left_hand' }, { what: 'dog', at: 'ground' }], cast: [{}] }, { body: 'sit', far: 'far' }, 4, {}], things: [{ what: 'card_table', at: 'in_front' }] });
@@ -84,7 +84,7 @@ test('small things get a table, props stand out, old deeds are drawn again', asy
   const d = clean({ things: [{ what: 'books', at: 'in_front' }] }); assert.equal(d.things[0].what, 'table'); assert.equal(d.things[0].top, 'books'); assert.deepEqual(clean(d), d);
   const c = clean({ place: 'park', sketches: [{ name: 'coaster car', shapes: ['r 0 -9 9 9 1 #ffffff'] }], things: [{ what: 'coaster car', at: 'under' }] }); assert.equal(c.things[0].what, 'coaster_car'); assert.equal(c.place, 'amusement_park'); assert.match(draw(c, {}), /ties/); assert.deepEqual(clean(c), c);
   const w = world(); await w.play('eat soup'); w.db.exec("UPDATE deeds SET scene = '{}', words = 2"); const l = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.equal(l.short[0].letters, 7);
-  await w.play('eat soup', 2); assert.match(w.db.prepare('SELECT scene FROM deeds').get().scene, /"v":4/);
+  await w.play('eat soup', 2); assert.match(w.db.prepare('SELECT scene FROM deeds').get().scene, /"v":5/);
 });
 test('uses Claude when there is a key', async () => {
   const w = world(), real = globalThis.fetch; let sent; w.env.ANTHROPIC_API_KEY = 'test';
