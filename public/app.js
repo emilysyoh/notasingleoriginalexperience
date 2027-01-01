@@ -48,7 +48,7 @@ $('deed').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isCompos
 
 /* you */
 const bare = m => m.o === 4 ? { ...m, o: 0 } : m, head = (m, box = '-52 -154 104 112') => `<svg viewBox="${box}">${person(bare(m))}</svg>`;
-const ROWS = [['h', HAIR, 'hair', i => head({ ...me, h: i, f: 0 })], ['hc', HAIRC, 'hair colour'], ['s', SKIN, 'skin'], ['f', EXTRA, 'face', i => head({ ...me, f: i }, i > 7 ? '-48 -146 96 96' : '-36 -124 72 72')], ['o', OUTFITS, 'outfit', i => `<svg viewBox="-52 -152 104 156">${person({ ...me, f: 0, o: i })}</svg>`], ['c', COLORS, 'outfit colour']];
+const ROWS = [['h', HAIR, 'hair', i => head({ ...me, h: i, f: 0 })], ['hc', HAIRC, 'hair color'], ['s', SKIN, 'skin'], ['f', EXTRA, 'face', i => head({ ...me, f: i }, i > 7 ? '-48 -146 96 96' : '-36 -124 72 72')], ['o', OUTFITS, 'outfit', i => `<svg viewBox="-52 -152 104 156">${person({ ...me, f: 0, o: i })}</svg>`], ['c', COLORS, 'outfit color']];
 function maker(focus) {
   const box = document.createElement('div');
   ROWS.forEach(([k, l, name, pic]) => {

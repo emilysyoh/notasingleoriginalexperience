@@ -69,7 +69,7 @@ test('scenes are safe and complete', () => {
   OUTFITS.forEach((_, o) => BODIES.forEach(body => assert.doesNotMatch(draw({ body }, { o, f: o }), /undefined|NaN/)));
   assert.equal((draw({ things: [{ what: 'cat', at: 'ground', count: 5 }] }, {}).match(/M-15-30L-13-46/g) || []).length, 5);
 });
-test('animals are never people, and ready places keep their colours', () => {
+test('animals are never people, and ready places keep their colors', () => {
   const s = clean({ cast: [{ who: 'pigeon' }, { who: 'my cat' }, { who: 'mom' }] }); assert.deepEqual(s.cast.map(c => c.who), ['mom']); assert.deepEqual(s.things.map(t => t.what), ['bird', 'cat']);
   assert.equal(settle(clean({ place: 'park', wall: '#C9E4CA' }), 'hug an ex').wall, ''); assert.equal(settle(clean({ place: 'park', wall: '#C9E4CA' }), 'hug an ex at sunset').wall, '#C9E4CA');
 });
