@@ -1,7 +1,7 @@
 // Runs the real server code against real SQLite, with the AI and vector search faked.
 import { test } from 'node:test'; import assert from 'node:assert'; import { readFileSync } from 'node:fs'; import { DatabaseSync } from 'node:sqlite';
 import worker from '../src/worker.js';
-import { cleanCore, OUTFITS, publicText, settle, EXTRA, verdict, clean, draw, randomMe, HAIR, BODIES, ARMS, MOVES, TRAVEL, THINGS, AT, PLACES, COSTUMES, HATS, FACES, FX } from '../public/scene.js';
+import { bare, spot, cleanCore, OUTFITS, publicText, settle, EXTRA, verdict, clean, draw, randomMe, HAIR, BODIES, ARMS, MOVES, TRAVEL, THINGS, AT, PLACES, COSTUMES, HATS, FACES, FX } from '../public/scene.js';
 const uid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 function world() {
   const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
@@ -84,7 +84,7 @@ test('small things get a table, props stand out, old deeds are drawn again', asy
   const d = clean({ things: [{ what: 'books', at: 'in_front' }] }); assert.equal(d.things[0].what, 'table'); assert.equal(d.things[0].top, 'books'); assert.deepEqual(clean(d), d);
   const c = clean({ place: 'park', sketches: [{ name: 'coaster car', shapes: ['r 0 -9 9 9 1 #ffffff'] }], things: [{ what: 'coaster car', at: 'under' }] }); assert.equal(c.things[0].what, 'coaster_car'); assert.equal(c.place, 'amusement_park'); assert.match(draw(c, {}), /ties/); assert.deepEqual(clean(c), c);
   const w = world(); await w.play('eat soup'); w.db.exec("UPDATE deeds SET scene = '{}', words = 2"); const l = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.equal(l.short[0].letters, 7);
-  await w.play('eat soup', 2); assert.match(w.db.prepare('SELECT scene FROM deeds').get().scene, /"v":10/);
+  await w.play('eat soup', 2); assert.match(w.db.prepare('SELECT scene FROM deeds').get().scene, /"v":11/);
 });
 test('everyone has done the basics', async () => {
   const w = world(); w.reply = () => ({ ok: true, core: 'fall asleep' }); const d = await w.play('sleep'); assert.equal(d.everyone, true); assert.match(verdict(d, 'sleep'), /literally everyone/);
@@ -106,6 +106,15 @@ test('a ball comes with a partner', () => {
   const d = c => settle(clean({ move: 'sway' }), c).cast.length;
   assert.deepEqual(['dance at a ball', 'dance at the prom', 'slow dance', 'dance alone at a ball', 'slow dance with a vacuum', 'dance in a ball pit', 'dance'].map(d), [1, 1, 1, 0, 0, 0, 0]);
   const s = settle(clean({ move: 'sway' }), 'dance at a ball'); assert.deepEqual(clean(s), s); assert.equal(settle(clean({ move: 'dougie' }), 'dougie at a ball').cast.length, 0);
+});
+test('a named place is always drawn, and problems can be reported', async () => {
+  assert.equal(bare({ where: 'a museum', place: 'nowhere', backdrop: [] }), true); assert.equal(bare({ where: '', place: 'nowhere' }), false); assert.equal(bare({ where: 'a ball', place: 'ballroom' }), false);
+  assert.deepEqual(['a ball', 'ball pit', 'amusement park', 'a park', 'moon base'].map(x => spot(x)), ['ballroom', '', 'amusement_park', 'park', '']);
+  const w = world(); w.reply = () => ({ ok: true, core: 'cry at a wedding', where: 'a wedding', place: 'nowhere', backdrop: [] }); assert.equal((await w.play('cry at a wedding')).scene.place, 'wedding');
+  const post = (path, b, h = {}) => worker.fetch(new Request('https://x/api/' + path, { method: 'POST', headers: h, body: JSON.stringify(b) }), w.env), key = { 'x-admin-key': 'correct horse battery' }; w.env.ADMIN_KEY = 'correct horse battery';
+  assert.equal((await post('report', { text: 'hug a yeti', note: 'no yeti', scene: { place: 'park', junk: 1 }, me: { o: 1 } })).status, 200); assert.equal((await post('report', { text: 'x'.repeat(50000) })).status, 413); assert.equal((await post('admin', { do: 'reports' })).status, 401);
+  const { rows } = await (await post('admin', { do: 'reports' }, key)).json(); assert.deepEqual([rows.length, rows[0].text, rows[0].note, rows[0].scene.place, 'junk' in rows[0].scene], [1, 'hug a yeti', 'no yeti', 'park', false]);
+  await post('admin', { do: 'done', id: rows[0].id }, key); assert.equal((await (await post('admin', { do: 'reports' }, key)).json()).rows.length, 0); assert.equal((await (await post('admin', { do: 'reports', gone: true }, key)).json()).rows.length, 1);
 });
 test('uses Claude when there is a key', async () => {
   const w = world(), real = globalThis.fetch; let sent; w.env.ANTHROPIC_API_KEY = 'test';

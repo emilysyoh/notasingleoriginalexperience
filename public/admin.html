@@ -2,22 +2,36 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>delete things</title>
+<title>owner page</title>
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{font:16px/1.4 Arial,Helvetica,sans-serif;max-width:680px;margin:0 auto;padding:20px 16px 60px}h1{font-size:24px;margin:0 0 12px}input{font-size:17px;padding:6px;width:100%;max-width:320px;box-sizing:border-box}button{font-size:15px;padding:5px 10px;margin:4px 6px 0 0}ul{list-style:none;padding:0}li{padding:12px 0;border-top:1px solid #ccc;overflow-wrap:anywhere}small{color:#666;display:block}#msg{color:#c00}.no{color:#c00;font-weight:bold}[hidden]{display:none!important}</style>
+<style>body{font:16px/1.4 Arial,Helvetica,sans-serif;max-width:680px;margin:0 auto;padding:20px 16px 60px}h1{font-size:24px;margin:0 0 12px}input{font-size:17px;padding:6px;width:100%;max-width:320px;box-sizing:border-box}button{font-size:15px;padding:5px 10px;margin:4px 6px 0 0}ul{list-style:none;padding:0}li{padding:12px 0;border-top:1px solid #ccc;overflow-wrap:anywhere}small{color:#666;display:block}#msg{color:#c00}svg{display:block;width:100%;max-width:420px;height:auto;margin:8px 0}.no{color:#c00;font-weight:bold}[hidden]{display:none!important}</style>
 </head>
 <body>
-<h1>delete things</h1>
+<h1>owner page</h1>
 <form id="in"><label for="key">password</label><br><input id="key" type="password" autocomplete="current-password"> <button>open</button></form>
 <p id="msg" role="status"></p>
 <div id="room" hidden><form id="find"><input id="q" placeholder="search" aria-label="search"> <button>search</button></form>
-<p><a href="#" id="flip">see deleted ones</a></p><ul id="rows"></ul><button id="more">older</button></div>
-<script>
-const $ = id => document.getElementById(id); let key = '', gone = false, last;
+<p><button id="tab1" type="button">reports</button><button id="tab2" type="button">everything people typed</button></p><p><a href="#" id="flip"></a> <button id="all" type="button">copy all reports</button></p><ul id="rows"></ul><button id="more">older</button></div>
+<script type="module">
+import { draw } from './scene.js';
+const $ = id => document.getElementById(id); let key = '', gone = false, last, tab = 'reports', seen = [];
 try { key = sessionStorage.getItem('k') || ''; } catch {}
 const call = async b => { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': encodeURIComponent(key) }, body: JSON.stringify(b) }), d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'that didn\'t work. try again'); return d; };
+async function reports(more) {
+  const { rows } = await call({ do: 'reports', gone, before: more ? last : 0 }); if (!more) { $('rows').replaceChildren(); seen = []; }
+  for (const p of rows) {
+    last = p.id; seen.push(p); const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small'), pic = document.createElement('div'), x = document.createElement('button'); b.textContent = p.text; li.append(b);
+    if (p.note) { const n = document.createElement('div'); n.textContent = `they said: ${p.note}`; li.append(n); }
+    if (p.scene) { pic.innerHTML = draw(p.scene, p.me, [], { H: 330 }); li.append(pic); }
+    s.textContent = `${p.said || ''}${p.core ? `. counted as: ${p.core}` : ''}. ${p.created} utc`; li.append(s);
+    x.textContent = gone ? 'not fixed yet' : 'done'; x.onclick = async () => { try { await call({ do: gone ? 'reopen' : 'done', id: p.id }); seen = seen.filter(q => q !== p); li.remove(); } catch (e) { $('msg').textContent = e.message; } }; li.append(x); $('rows').append(li);
+  }
+  $('more').hidden = rows.length < 50; if (!$('rows').children.length) $('rows').textContent = gone ? 'nothing here' : 'no reports. everything is fine';
+}
 async function load(more) {
+  const r = tab === 'reports'; $('find').hidden = r; $('all').hidden = !r; $('tab1').disabled = r; $('tab2').disabled = !r; $('flip').textContent = r ? gone ? 'back to open reports' : 'see done ones' : gone ? 'back to the live ones' : 'see deleted ones';
+  if (r) return reports(more);
   const { rows } = await call({ do: 'list', q: $('q').value, gone, before: more ? last : 0 }); if (!more) $('rows').replaceChildren();
   for (const p of rows) {
     last = p.id; const li = document.createElement('li'), s = document.createElement('small'); li.append(p.text);
@@ -31,7 +45,9 @@ async function load(more) {
 const go = async () => { try { await load(); $('in').hidden = true; $('room').hidden = false; $('msg').textContent = ''; try { sessionStorage.setItem('k', key); } catch {} } catch (e) { $('msg').textContent = e.message; $('in').hidden = false; $('room').hidden = true; } };
 $('in').onsubmit = e => { e.preventDefault(); key = $('key').value; go(); };
 $('find').onsubmit = e => { e.preventDefault(); go(); };
-$('flip').onclick = e => { e.preventDefault(); gone = !gone; $('flip').textContent = gone ? 'back to the live ones' : 'see deleted ones'; go(); };
+$('flip').onclick = e => { e.preventDefault(); gone = !gone; go(); };
+$('tab1').onclick = () => { tab = 'reports'; gone = false; go(); }; $('tab2').onclick = () => { tab = 'typed'; gone = false; go(); };
+$('all').onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(seen.map(p => `- ${p.text}${p.note ? ` (they said: ${p.note})` : ''} [${p.said || ''}]${p.scene ? ` place ${p.scene.place}, ${p.scene.body}/${p.scene.move}, things: ${p.scene.things.map(t => `${t.what}@${t.at}`).join(', ') || 'none'}` : ''}`).join('\n')); } catch { ok = false; } $('all').textContent = ok ? 'copied' : 'couldn\'t copy'; setTimeout(() => $('all').textContent = 'copy all reports', 1500); };
 $('more').onclick = () => load(1).catch(e => $('msg').textContent = e.message);
 if (key) go();
 </script>

@@ -11,6 +11,7 @@ async function call(url, opt) {
 }
 const api = window.previewApi || {
   play: (text, me) => call('/api/play', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, visitor, me }) }),
+  report: b => call('/api/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }),
   list: () => call('/api/list'), look: id => call('/api/deed?id=' + id),
 };
 
@@ -31,6 +32,16 @@ function speak(g) {
 $('stage').onclick = e => { const g = e.target.closest('.who'); g ? speak(g) : hush(); };
 $('stage').onkeydown = e => { const g = e.target.closest('.who'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); speak(g); } if (e.key === 'Escape') hush(); };
 
+/* this one is wrong */
+let bad = null;
+function can(b) { bad = b = api.report ? b : null; $('wrong').hidden = !b; $('tell').hidden = true; $('why').value = ''; $('bad').disabled = false; $('bad').textContent = 'report a problem'; }
+$('bad').onclick = () => { $('tell').hidden = false; $('bad').disabled = true; $('why').focus(); };
+$('tell').onsubmit = async e => {
+  e.preventDefault(); const b = $('tell').querySelector('button'); if (b.disabled) return; b.disabled = true;
+  try { await api.report({ ...bad, note: $('why').value, me }); $('tell').hidden = true; $('bad').textContent = 'reported. thank you'; } catch (err) { $('msg').textContent = err.message; }
+  b.disabled = false;
+};
+
 /* do it */
 const count = () => { const n = MAX - $('deed').value.length; $('left').textContent = n < 40 ? `${n} left` : ''; };
 $('form').onsubmit = async e => {
@@ -40,9 +51,9 @@ $('form').onsubmit = async e => {
   go.disabled = true; go.textContent = 'doing it...'; $('msg').textContent = '';
   try {
     const d = await api.play(text, me);
-    now = { ...all(d), text, mine: true, line: verdict(d, text) }; show(); $('line').textContent = now.line; $('more').hidden = false;
+    now = { ...all(d), text, mine: true, line: verdict(d, text) }; show(); $('line').textContent = now.line; $('more').hidden = false; can({ text, core: d.core, scene: d.scene, said: now.line });
     $('stage').scrollIntoView({ block: 'nearest' }); list();
-  } catch (err) { $('msg').textContent = err.message; }
+  } catch (err) { $('msg').textContent = err.message; can({ text, said: err.message }); }
   go.disabled = false; go.textContent = 'do it';
 };
 $('deed').oninput = () => { count(); store.set('draft', $('deed').value); };
@@ -73,7 +84,7 @@ async function list() {
     const folks = d => d.everyone ? 'everyone' : `${d.count.toLocaleString('en-US')} ${d.count === 1 ? 'person' : 'people'}`;
     const item = tail => d => {
       const li = document.createElement('li'), a = document.createElement('a'); a.href = '#'; a.textContent = d.text || d.core; li.append(a, ` (${tail(d)})`);
-      a.onclick = async e => { e.preventDefault(); try { const x = await api.look(d.id); now = { ...all({ ...x, everyone: d.everyone }), text: d.core, mine: false }; show(); $('line').textContent = `${d.core}: ${folks(d)}. click someone`; $('more').hidden = true; $('stage').scrollIntoView({ block: 'center' }); } catch (err) { $('msg').textContent = err.message; } };
+      a.onclick = async e => { e.preventDefault(); try { const x = await api.look(d.id); now = { ...all({ ...x, everyone: d.everyone }), text: d.core, mine: false }; show(); $('line').textContent = `${d.core}: ${folks(d)}. click someone`; $('more').hidden = true; can({ text: d.text || d.core, core: d.core, scene: x.scene, said: 'seen in the list' }); $('stage').scrollIntoView({ block: 'center' }); } catch (err) { $('msg').textContent = err.message; } };
       return li;
     };
     $('list').replaceChildren(...others.map(item(folks))); $('top').replaceChildren(...top.map(item(folks))); $('short').replaceChildren(...short.map(item(d => `${d.letters} letters`)));

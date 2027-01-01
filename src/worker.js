@@ -1,4 +1,4 @@
-import { PROMPT, RULES, NO, publicText, settle, MAX, BODIES, ARMS, MOVES, TRAVEL, AT, SIDES, FAR, PLACES, COSTUMES, HATS, FACES, FX, clean, cleanCore, cleanMe, tidy, letters, undrawn, everyone, VERSION } from '../public/scene.js';
+import { PROMPT, RULES, NO, publicText, settle, MAX, BODIES, ARMS, MOVES, TRAVEL, AT, SIDES, FAR, PLACES, COSTUMES, HATS, FACES, FX, clean, cleanCore, cleanMe, tidy, letters, undrawn, bare, spot, everyone, VERSION } from '../public/scene.js';
 const LLM = '@cf/meta/llama-3.3-70b-instruct-fp8-fast', EMBED = '@cf/baai/bge-small-en-v1.5';
 const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers });
 class Oops extends Error { constructor(msg, status) { super(msg); this.status = status; } }
@@ -7,7 +7,7 @@ const str = list => ({ type: 'string', enum: list }), any = { type: 'string' }, 
 const lines = { type: 'array', items: any };
 const things = { type: 'array', items: obj({ what: any, at: str(AT), color: any, flip: bool, size: str(['s', 'm', 'l']), count: { type: 'integer' }, top: any }) };
 const pose = { body: str(BODIES), left: str(ARMS), right: str(ARMS), move: str(MOVES), costume: str(COSTUMES), color: any, hat: str(HATS), face: str(FACES), things };
-const SCHEMA = obj({ plan: any, ok: bool, why: any, shown: any, core: any, place: str(PLACES), wall: any, floor: any, backdrop: lines, ...pose, steps: lines, hair: any, travel: str(TRAVEL), air: bool, fx: str(FX), thought: any, cast: { type: 'array', items: obj({ who: any, side: str(SIDES), far: str(FAR), size: str(['s', 'm', 'l']), ...pose }) }, sketches: { type: 'array', items: obj({ name: any, seat: { type: 'integer' }, shapes: lines }) } });
+const SCHEMA = obj({ plan: any, ok: bool, why: any, shown: any, core: any, where: any, place: str(PLACES), wall: any, floor: any, backdrop: lines, ...pose, steps: lines, hair: any, travel: str(TRAVEL), air: bool, fx: str(FX), thought: any, cast: { type: 'array', items: obj({ who: any, side: str(SIDES), far: str(FAR), size: str(['s', 'm', 'l']), ...pose }) }, sketches: { type: 'array', items: obj({ name: any, seat: { type: 'integer' }, shapes: lines }) } });
 
 // Claude when the site has an ANTHROPIC_API_KEY secret, otherwise Cloudflare's own free model.
 const strict = x => Array.isArray(x) ? x.map(strict) : x && typeof x === 'object' ? { ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, strict(v)])), ...(x.type === 'object' ? { additionalProperties: false } : {}) } : x;
@@ -49,8 +49,13 @@ async function play(req, env) {
   try {
     s = await ask(env, PROMPT, text, SCHEMA, 3000);
     // It named something without drawing it: ask once more, and keep the first answer if that fails.
-    const lost = env.ANTHROPIC_API_KEY && s.ok === true ? undrawn(s) : [];
-    if (lost.length) { const again = await ask(env, `${PROMPT}\n\nEvery name in things and thought that is not a ready drawing must also be in sketches, with its shapes. Last time these had no drawing: ${lost.map(w => w.replace(/[^a-z0-9 _-]/g, '').slice(0, 30)).join(', ')}.`, text, SCHEMA, 3000).catch(() => null); if (again?.ok === true) s = again; }
+    // The same goes for a place: when the text names one, it has to be there.
+    if (s.ok === true && bare(s) && spot(s.where, s.core)) s = { ...s, place: spot(s.where, s.core), wall: '', floor: '', backdrop: [] };
+    const plain = w => tidy(w).replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 40), lost = env.ANTHROPIC_API_KEY && s.ok === true ? undrawn(s).map(plain) : [], empty = env.ANTHROPIC_API_KEY && s.ok === true && bare(s);
+    if (lost.length || empty) {
+      const notes = [lost.length && `Every name in things and thought that is not a ready drawing must also be in sketches, with its shapes. Last time these had no drawing: ${lost.join(', ')}.`, empty && `Last time the background was nearly empty although the place is: ${plain(s.where)}. Draw that place: wall, floor and 8 to 16 backdrop shapes that fill the width, with what it is known for.`].filter(Boolean).join('\n');
+      const again = await ask(env, `${PROMPT}\n\n${notes}`, text, SCHEMA, 3000).catch(() => null); if (again?.ok === true && !(empty && bare(again) && !lost.length)) s = again;
+    }
     if (s.ok !== true) throw new Oops(NO[s.why] || NO.nonsense, 422);
     core = cleanCore(s.core); scene = settle(clean(s), core, !env.ANTHROPIC_API_KEY);
     if (core.length < 2) throw new Oops(NO.nonsense, 422);
@@ -109,6 +114,17 @@ async function list(env) {
   return json({ short: short.map(neat), top: top.results.map(neat), others: others.map(neat) }, 200, { 'cache-control': 'public, max-age=5', 'x-reader': env.ANTHROPIC_API_KEY ? 'claude' : 'cloudflare' });
 }
 
+// Anyone can say that a picture or an answer is wrong. Only the owner reads it.
+const REPORTS = 'CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, note TEXT, said TEXT, core TEXT, scene TEXT, me TEXT, done INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)';
+async function report(req, env) {
+  const raw = await req.text(); if (raw.length > 40000) throw new Oops('that is too long', 413);
+  let b = {}; try { b = JSON.parse(raw) || {}; } catch {}
+  const text = tidy(b.text).slice(0, MAX); if (!text) throw new Oops('type something first', 400);
+  const { success } = await env.LIMIT.limit({ key: 'report ' + (req.headers.get('cf-connecting-ip') || 'local') }); if (!success) throw new Oops('slow down. try again in a minute', 429);
+  await env.DB.batch([env.DB.prepare(REPORTS), env.DB.prepare('INSERT INTO reports (text, note, said, core, scene, me) VALUES (?, ?, ?, ?, ?, ?)').bind(text, tidy(b.note).slice(0, 200), tidy(b.said).slice(0, 200), tidy(b.core).slice(0, 160), b.scene && typeof b.scene === 'object' ? JSON.stringify(clean(b.scene)) : null, JSON.stringify(cleanMe(b.me)))]);
+  return json({ ok: true });
+}
+
 // The owner's page. The password is the ADMIN_KEY secret. Deleting only hides, so it can be undone.
 const same = async (a, b) => { const [x, y] = await Promise.all([a, b].map(async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))))); return x.reduce((d, v, i) => d | v ^ y[i], 0) === 0; };
 async function admin(req, env) {
@@ -124,6 +140,11 @@ async function admin(req, env) {
     const { results } = await env.DB.prepare("SELECT p.id, p.text, p.created, d.core, d.count FROM plays p JOIN deeds d ON d.id = p.deed_id WHERE (p.hidden = 1 OR d.hidden = 1) = ?1 AND (p.text LIKE ?2 ESCAPE '\\' OR d.core LIKE ?2 ESCAPE '\\') AND p.id < ?3 ORDER BY p.id DESC LIMIT 100").bind(gone, q, Number(b.before) || 1e15).all();
     return json({ rows: results });
   }
+  if (b.do === 'reports') {
+    const [, { results }] = await env.DB.batch([env.DB.prepare(REPORTS), env.DB.prepare('SELECT * FROM reports WHERE done = ?1 AND id < ?2 ORDER BY id DESC LIMIT 50').bind(b.gone ? 1 : 0, Number(b.before) || 1e15)]);
+    return json({ rows: results.map(({ scene, me, ...r }) => ({ ...r, scene: JSON.parse(scene || 'null'), me: JSON.parse(me || 'null') })) });
+  }
+  if (b.do === 'done' || b.do === 'reopen') { await run('UPDATE reports SET done = ? WHERE id = ?', b.do === 'done' ? 1 : 0, id); return json({ ok: true }); }
   const row = await env.DB.prepare('SELECT deed_id, visitor FROM plays WHERE id = ?').bind(id).first();
   if (!row) throw new Oops('that one is gone', 404);
   if (b.do === 'one') await run('UPDATE plays SET hidden = 1 WHERE id = ?', id);
@@ -141,6 +162,7 @@ export default {
     const { pathname, searchParams } = new URL(req.url);
     try {
       if (pathname === '/api/play' && req.method === 'POST') return await play(req, env);
+      if (pathname === '/api/report' && req.method === 'POST') return await report(req, env);
       if (pathname === '/api/admin' && req.method === 'POST') return await admin(req, env);
       if (pathname === '/api/list' && req.method === 'GET') return await list(env);
       if (pathname === '/api/deed' && req.method === 'GET') return await look(env, Number(searchParams.get('id')) || 0);
