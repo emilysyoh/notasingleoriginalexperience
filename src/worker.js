@@ -39,7 +39,7 @@ async function match(env, core, vector) {
 
 async function play(req, env) {
   const body = await req.json().catch(() => ({})), text = tidy(body.text), visitor = String(body.visitor ?? '');
-  if (text.length < 3) throw new Oops('type something first', 400);
+  if (text.length < 2) throw new Oops('type something first', 400);
   if (text.length > MAX) throw new Oops(`keep it under ${MAX} characters`, 400);
   if (!/^[0-9a-f-]{36}$/i.test(visitor)) throw new Oops('refresh the page and try again', 400);
   const { success } = await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'local' });
@@ -53,7 +53,7 @@ async function play(req, env) {
     if (lost.length) { const again = await ask(env, `${PROMPT}\n\nEvery name in things and thought that is not a ready drawing must also be in sketches, with its shapes. Last time these had no drawing: ${lost.map(w => w.replace(/[^a-z0-9 _-]/g, '').slice(0, 30)).join(', ')}.`, text, SCHEMA, 3000).catch(() => null); if (again?.ok === true) s = again; }
     if (s.ok !== true) throw new Oops(NO[s.why] || NO.nonsense, 422);
     core = cleanCore(s.core); scene = settle(clean(s), core, !env.ANTHROPIC_API_KEY);
-    if (core.length < 3) throw new Oops(NO.nonsense, 422);
+    if (core.length < 2) throw new Oops(NO.nonsense, 422);
     id = (await env.DB.prepare('SELECT id FROM deeds WHERE core = ?').bind(core).first())?.id;
     if (!id) {
       const vector = (await env.AI.run(EMBED, { text: [core] })).data[0];

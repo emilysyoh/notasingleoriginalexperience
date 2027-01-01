@@ -36,7 +36,7 @@ const count = () => { const n = MAX - $('deed').value.length; $('left').textCont
 $('form').onsubmit = async e => {
   e.preventDefault(); const text = tidy($('deed').value), go = $('go');
   if (go.disabled) return;
-  if (text.length < 3) { $('msg').textContent = 'type something first'; $('deed').focus(); return; }
+  if (text.length < 2) { $('msg').textContent = 'type something first'; $('deed').focus(); return; }
   go.disabled = true; go.textContent = 'doing it...'; $('msg').textContent = '';
   try {
     const d = await api.play(text, me);
