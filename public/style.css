@@ -55,4 +55,5 @@ fieldset svg{display:block;width:100%;height:100%}
 .ties{animation:ties .55s linear infinite}@keyframes ties{to{transform:translateX(var(--d))}}
 .sg{animation:sg 2.6s ease-in-out infinite;transform-origin:0 -190px}@keyframes sg{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
 .hs{animation:sp .6s linear infinite}.wh{animation:wh .3s steps(1) infinite}@keyframes wh{50%{transform:scaleX(-.8)}}
+.wz{animation:wz 2.4s ease-in-out infinite}@keyframes wz{0%,100%{transform:translate(-7px,0)}25%{transform:translate(0,-5px)}50%{transform:translate(7px,0)}75%{transform:translate(0,-5px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}

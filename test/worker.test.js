@@ -84,7 +84,7 @@ test('small things get a table, props stand out, old deeds are drawn again', asy
   const d = clean({ things: [{ what: 'books', at: 'in_front' }] }); assert.equal(d.things[0].what, 'table'); assert.equal(d.things[0].top, 'books'); assert.deepEqual(clean(d), d);
   const c = clean({ place: 'park', sketches: [{ name: 'coaster car', shapes: ['r 0 -9 9 9 1 #ffffff'] }], things: [{ what: 'coaster car', at: 'under' }] }); assert.equal(c.things[0].what, 'coaster_car'); assert.equal(c.place, 'amusement_park'); assert.match(draw(c, {}), /ties/); assert.deepEqual(clean(c), c);
   const w = world(); await w.play('eat soup'); w.db.exec("UPDATE deeds SET scene = '{}', words = 2"); const l = await (await worker.fetch(new Request('https://x/api/list'), w.env)).json(); assert.equal(l.short[0].letters, 7);
-  await w.play('eat soup', 2); assert.match(w.db.prepare('SELECT scene FROM deeds').get().scene, /"v":8/);
+  await w.play('eat soup', 2); assert.match(w.db.prepare('SELECT scene FROM deeds').get().scene, /"v":9/);
 });
 test('everyone has done the basics', async () => {
   const w = world(); w.reply = () => ({ ok: true, core: 'fall asleep' }); const d = await w.play('sleep'); assert.equal(d.everyone, true); assert.match(verdict(d, 'sleep'), /literally everyone/);
@@ -101,6 +101,11 @@ test('only the owner can delete, and can undo it', async () => {
   await call({ do: 'undo', id: rows[0].id }); assert.deepEqual(await list(), ['eat snow', 'hug a cactus', 'lick a lamp']);
   await call({ do: 'person', id: rows[1].id }); assert.deepEqual(await list(), ['eat snow', 'lick a lamp']);
   await call({ do: 'all', id: 1 }); assert.deepEqual(await list(), ['lick a lamp']);
+});
+test('a ball comes with a partner', () => {
+  const d = c => settle(clean({ move: 'sway' }), c).cast.length;
+  assert.deepEqual(['dance at a ball', 'dance at the prom', 'slow dance', 'dance alone at a ball', 'slow dance with a vacuum', 'dance in a ball pit', 'dance'].map(d), [1, 1, 1, 0, 0, 0, 0]);
+  const s = settle(clean({ move: 'sway' }), 'dance at a ball'); assert.deepEqual(clean(s), s); assert.equal(settle(clean({ move: 'dougie' }), 'dougie at a ball').cast.length, 0);
 });
 test('uses Claude when there is a key', async () => {
   const w = world(), real = globalThis.fetch; let sent; w.env.ANTHROPIC_API_KEY = 'test';
