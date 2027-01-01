@@ -68,12 +68,13 @@ async function list() {
     const { short = [], top = [], others = [], sample } = await api.list();
     $('note').textContent = sample ? '(these people are made up, just for this preview)' : short.length || top.length ? '' : 'nothing yet. everything is still free';
     $('two').hidden = !short.length && !top.length;
+    const folks = d => `${d.count.toLocaleString('en-US')} ${d.count === 1 ? 'person' : 'people'}`;
     const item = tail => d => {
-      const li = document.createElement('li'), a = document.createElement('a'); a.href = '#'; a.textContent = d.text || d.core; li.append(a, tail ? ` (${tail(d)})` : '');
+      const li = document.createElement('li'), a = document.createElement('a'); a.href = '#'; a.textContent = d.text || d.core; li.append(a, ` (${tail(d)})`);
       a.onclick = async e => { e.preventDefault(); try { const x = await api.look(d.id); now = { ...x, text: d.core, mine: false }; show(); $('line').textContent = `${d.core}: ${d.count.toLocaleString('en-US')} ${d.count === 1 ? 'person' : 'people'}. click someone`; $('more').hidden = true; $('stage').scrollIntoView({ block: 'center' }); } catch (err) { $('msg').textContent = err.message; } };
       return li;
     };
-    $('list').replaceChildren(...others.map(item())); $('top').replaceChildren(...top.map(item(d => `${d.count.toLocaleString('en-US')} people`))); $('short').replaceChildren(...short.map(item(d => `${d.letters} letters`)));
+    $('list').replaceChildren(...others.map(item(folks))); $('top').replaceChildren(...top.map(item(folks))); $('short').replaceChildren(...short.map(item(d => `${d.letters} letters`)));
   } catch { $('note').textContent = 'the list didn\'t load. refresh'; }
 }
 
